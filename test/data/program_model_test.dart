@@ -20,7 +20,7 @@ void main() {
       final program = ProgramModel.fromJson(jsonMap);
 
       expect(program.programId, equals('ffts-4week'));
-      expect(program.programName, equals('4 Week Program'));
+      expect(program.programName, equals('Strength & Hypertrophy'));
       expect(program.weeks.length, equals(4));
 
       final week1 = program.weeks.first;

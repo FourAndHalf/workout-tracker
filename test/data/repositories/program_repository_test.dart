@@ -31,7 +31,7 @@ void main() {
   test('mobility track is ten 60-second timed blocks in one day', () async {
     final program = await repo.loadBundledProgram('mobility-10min');
 
-    expect(program.programName, '10 Min Mobility');
+    expect(program.programName, 'Daily Mobility');
     expect(program.weeks, hasLength(1));
     final day = program.weeks.single.days.single;
     expect(day.blocks, hasLength(10));
