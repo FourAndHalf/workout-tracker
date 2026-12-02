@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "programId": "mobility-10min",
-  "programName": "10 Min Mobility",
+  "programName": "Daily Mobility",
   "description": "Daily mobility routine designed to improve hip, ankle, hamstring, adductor, thoracic and shoulder mobility for badminton.",
   "durationWeeks": 12,
   "frequency": "daily",

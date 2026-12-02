@@ -100,7 +100,7 @@ void main() {
       }
     });
 
-    expect(find.text('4 Week Program'), findsWidgets);
+    expect(find.text('Strength & Hypertrophy'), findsWidgets);
 
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const ValueKey('track-mobility-10min')));

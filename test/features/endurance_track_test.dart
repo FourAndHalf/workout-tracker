@@ -41,7 +41,7 @@ void main() {
         'assets/programs/endurance_run_8wk.json',
       );
       expect(program.programId, 'endurance-run-8wk');
-      expect(program.programName, '8 Wk Endurance');
+      expect(program.programName, 'Endurance Running');
     });
 
     test('has eight weeks of five sessions and two rest days', () {
