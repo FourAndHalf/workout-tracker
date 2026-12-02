@@ -65,6 +65,7 @@ dependencies:
   home_widget: ^0.10.0
   lucide_icons_flutter: ^4.0.1
   path_drawing: ^1.0.1
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:

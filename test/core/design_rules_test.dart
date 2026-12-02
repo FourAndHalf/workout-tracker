@@ -10,10 +10,13 @@ import 'package:fitness_tracker/data/database/app_database.dart';
 import 'package:fitness_tracker/data/models/library_model.dart';
 import 'package:fitness_tracker/data/models/program_model.dart';
 import 'package:fitness_tracker/data/repositories/program_repository.dart';
+import 'package:fitness_tracker/features/crew/crew_screen.dart';
 import 'package:fitness_tracker/features/explore/explore_providers.dart';
 import 'package:fitness_tracker/features/program/program_providers.dart';
 import 'package:fitness_tracker/main.dart';
 import 'package:fitness_tracker/router.dart';
+import 'package:fitness_tracker/services/connectivity_monitor.dart';
+import 'package:fitness_tracker/services/crew_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -223,5 +226,59 @@ void main() {
     expect(decoration.color, AppColors.light.primary);
     expect(decoration.gradient, isNull);
     expect(decoration.boxShadow, isNull);
+  });
+
+  testWidgets('Crew screen obeys coral main-action budget in empty and active states', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final crewService = InMemoryCrewService(initialUserId: 'user-me');
+    final connectivity = FakeConnectivityMonitor(initialOnline: true);
+    addTearDown(connectivity.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          crewServiceProvider.overrideWithValue(crewService),
+          connectivityMonitorProvider.overrideWithValue(connectivity),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppColors.light]),
+          home: const CrewScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+
+    // Empty state: single coral main action ("Create a group").
+    _atMostOne('Crew empty');
+    expect(_mainActions().single.label, 'Create a group');
+
+    // Active state: 0 coral main actions and solid-ink selected group chip.
+    await crewService.createGroup(name: 'Morning Crew', displayName: 'Alex');
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('crew-active-scope'),
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          crewServiceProvider.overrideWithValue(crewService),
+          connectivityMonitorProvider.overrideWithValue(connectivity),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [AppColors.light]),
+          home: const CrewScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+
+    expect(_mainActions(), isEmpty);
+    final selectedChips = find
+        .byType(AccentChip)
+        .evaluate()
+        .where((e) => (e.widget as AccentChip).selected);
+    expect(selectedChips, hasLength(1));
   });
 }

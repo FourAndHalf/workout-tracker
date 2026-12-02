@@ -388,6 +388,9 @@ void main() {
           if (rolledBack) return;
           rolledBack = true;
           raw.execute('ALTER TABLE exercise_logs DROP COLUMN distance_meters');
+          raw.execute('DROP TABLE IF EXISTS group_sync_outbox');
+          raw.execute('DROP TABLE IF EXISTS crew_reaction_outbox');
+          raw.execute('DROP TABLE IF EXISTS crew_cache');
           raw.execute('PRAGMA user_version = 3');
         },
       ),
@@ -406,7 +409,7 @@ void main() {
     final version = await upgraded
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.data.values.single, 4);
+    expect(version.data.values.single, upgraded.schemaVersion);
 
     await upgraded
         .into(upgraded.exerciseLogs)

@@ -6,7 +6,10 @@ import '../../home/home_providers.dart';
 import '../../program/program_providers.dart';
 import '../../../core/utils/elapsed_time.dart';
 import '../../../data/models/program_model.dart';
+import '../../../data/repositories/crew_cache_repository.dart';
+import '../../../data/repositories/program_repository.dart';
 import '../../../data/repositories/workout_repository.dart';
+import '../../../services/crew_sync_service.dart';
 import 'active_workout_session_notifier.dart';
 
 class ActiveWorkoutState {
@@ -334,17 +337,59 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
   }
 
   Future<void> finishWorkout({String? notes}) async {
-    if (state.sessionId != null) {
-      await _workoutRepo.finishSession(state.sessionId!, notes: notes);
+    final sessionId = state.sessionId;
+    if (sessionId != null) {
+      await _workoutRepo.finishSession(sessionId, notes: notes);
       _ref.invalidate(dashboardAnalyticsProvider);
       _ref.invalidate(nextWorkoutDayProvider);
     }
     if (_ref.read(activeWorkoutSessionProvider)?.dayId == state.dayId) {
       _ref.read(activeWorkoutSessionProvider.notifier).clear();
     }
-    // Reset to a fresh, inactive state so the day-detail page reverts to
-    // its plain preview mode instead of staying "active" forever.
+    // Reset to a fresh, inactive state immediately so the day-detail page
+    // reverts to preview mode without stalling on crew outbox work.
     state = ActiveWorkoutState(dayId: state.dayId, startTime: DateTime.now());
+    if (sessionId != null) {
+      await _enqueueCrewActivity(sessionId);
+    }
+  }
+
+  /// Persists the finished workout to the local offline outbox for any joined
+  /// Training Crew groups. Never throws or blocks local workout completion.
+  Future<void> _enqueueCrewActivity(int sessionId) async {
+    try {
+      final cachedGroups = await CrewCacheRepository(
+        _workoutRepo.db,
+      ).getGroups();
+      final prefs = await safeSharedPreferences();
+      final knownIds =
+          prefs?.getStringList(crewKnownGroupIdsPrefKey) ?? const <String>[];
+      if (cachedGroups.isEmpty && knownIds.isEmpty) return;
+
+      final sessions = await _workoutRepo.getCompletedSessions();
+      final session = sessions.where((s) => s.id == sessionId).firstOrNull;
+      if (session == null) return;
+      final logs = await _workoutRepo.getLogsForSession(sessionId);
+      final program = await ProgramRepository(
+        _workoutRepo.db,
+      ).getProgramById(session.programId);
+      final allLogs = await _workoutRepo.getAllExerciseLogs();
+      final analytics = DashboardAnalytics.fromData(
+        sessions: sessions,
+        logs: allLogs,
+        now: _now(),
+      );
+      await _ref
+          .read(crewSyncServiceProvider)
+          .enqueueCompletedSession(
+            session: session,
+            logs: logs,
+            programName: program?.programName ?? '',
+            streakDays: analytics.currentStreak,
+          );
+    } catch (_) {
+      // Offline or unconfigured: local workout is already safely saved.
+    }
   }
 }
 

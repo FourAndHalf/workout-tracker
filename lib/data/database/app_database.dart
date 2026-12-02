@@ -12,6 +12,9 @@ import 'tables/food_photos.dart';
 import 'tables/daily_nutrition.dart';
 import 'tables/supplement_intakes.dart';
 import 'tables/meal_plans.dart';
+import 'tables/group_sync_outbox.dart';
+import 'tables/crew_reaction_outbox.dart';
+import 'tables/crew_cache.dart';
 
 part 'app_database.g.dart';
 
@@ -25,13 +28,16 @@ part 'app_database.g.dart';
     DailyNutritionPhotos,
     SupplementIntakes,
     MealPlans,
+    GroupSyncOutbox,
+    CrewReactionOutbox,
+    CrewCache,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +47,20 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) await m.createTable(mealPlans);
       if (from < 4) {
         await m.addColumn(exerciseLogs, exerciseLogs.distanceMeters);
+      }
+      if (from < 5) await m.createTable(groupSyncOutbox);
+      if (from < 6) {
+        await m.createTable(crewReactionOutbox);
+        await m.createTable(crewCache);
+        final columns = await customSelect(
+          "PRAGMA table_info('group_sync_outbox')",
+        ).get();
+        final hasNextRetryAt = columns.any(
+          (row) => row.data['name'] == 'next_retry_at',
+        );
+        if (!hasNextRetryAt) {
+          await m.addColumn(groupSyncOutbox, groupSyncOutbox.nextRetryAt);
+        }
       }
     },
   );
@@ -54,6 +74,9 @@ class AppDatabase extends _$AppDatabase {
       await delete(dailyNutrition).go();
       await delete(supplementIntakes).go();
       await delete(mealPlans).go();
+      await delete(groupSyncOutbox).go();
+      await delete(crewReactionOutbox).go();
+      await delete(crewCache).go();
     });
   }
 

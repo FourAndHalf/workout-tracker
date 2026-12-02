@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,8 +10,10 @@ import 'core/widgets/app_logo.dart';
 import 'core/widgets/splash_reveal.dart';
 import 'data/repositories/backup_repository.dart';
 import 'data/repositories/program_repository.dart';
+import 'features/crew/crew_providers.dart';
 import 'features/onboarding/restore_gate_screen.dart';
 import 'features/program/program_providers.dart';
+import 'main.dart';
 import 'router.dart';
 
 class AppStartupConfig {
@@ -132,8 +136,61 @@ class _ConfiguredFitnessTrackerApp extends ConsumerStatefulWidget {
 }
 
 class _ConfiguredFitnessTrackerAppState
-    extends ConsumerState<_ConfiguredFitnessTrackerApp> {
+    extends ConsumerState<_ConfiguredFitnessTrackerApp>
+    with WidgetsBindingObserver {
   late bool _needsRestoreCheck = widget.needsRestoreCheck;
+  StreamSubscription<bool>? _connectivitySub;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _connectivitySub = ref
+        .read(connectivityMonitorProvider)
+        .onConnectivityChanged
+        .listen((online) {
+          if (online) {
+            unawaited(_onConnectivityRestored());
+          }
+        });
+    unawaited(_flushCrewOutbox());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_connectivitySub?.cancel());
+    _connectivitySub = null;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_flushCrewOutbox());
+    }
+  }
+
+  Future<void> _onConnectivityRestored() async {
+    try {
+      final result = await ref
+          .read(crewSyncServiceProvider)
+          .flushPending(ignoreBackoff: true);
+      if (mounted && result.uploadedCount > 0) {
+        await ref.read(crewProvider.notifier).load(flushOutbox: false);
+      }
+    } catch (_) {
+      // Transient error: sync engine schedules backoff retries automatically.
+    }
+  }
+
+  Future<void> _flushCrewOutbox() async {
+    try {
+      await ref.read(crewSyncServiceProvider).flushPending();
+    } catch (_) {
+      // Offline or unconfigured: outbox retries on reconnect or next resume.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

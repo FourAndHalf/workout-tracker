@@ -10,6 +10,8 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/day_app_bar.dart';
 import '../../core/widgets/ledger.dart';
 import '../../services/home_widget_service.dart';
+import '../crew/crew_providers.dart';
+import '../crew/widgets/home_crew_card.dart';
 import '../program/program_providers.dart';
 import '../workout/providers/active_workout_session_notifier.dart';
 import '../workout/start_workout.dart';
@@ -46,7 +48,11 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(dashboardAnalyticsProvider.future),
+          onRefresh: () async {
+            ref.invalidate(dashboardAnalyticsProvider);
+            await ref.read(dashboardAnalyticsProvider.future);
+            await ref.read(crewProvider.notifier).load(flushOutbox: true);
+          },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
@@ -69,6 +75,8 @@ class HomeScreen extends ConsumerWidget {
                       const _AnalyticsMessage('Analytics unavailable'),
                   data: (data) => DashboardStats(data: data, now: now),
                 ),
+                const SizedBox(height: 14),
+                const HomeCrewCard(),
                 const SizedBox(height: 14),
                 _QuoteCard(quote: quote),
               ],
