@@ -565,6 +565,7 @@ coral main action, or if coral is missing from the places below.
 | Explore | Selected part on the figure and its row; *Use this split*; top picks, meters, set bars (the selected muscle chip is ink) |
 | Progress (and Home charts) | The current period's bar in every `ThinBarChart` |
 | Nutrition | *Snap Meal* (camera) tile |
+| Training Crew (`/crew`) | *Create a group* in empty state; 0 coral main actions in active state (selected group chip is ink) |
 | Android widgets | Today's week dot ring |
 
 When a new screen is added, add it to this table and to the design-rules test.

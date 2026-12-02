@@ -13,6 +13,8 @@ import '../../core/theme/theme_mode_provider.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/ledger.dart';
 import '../../main.dart';
+import '../../services/crew_service.dart' show friendlyCrewError;
+import '../crew/crew_providers.dart';
 import '../home/home_providers.dart';
 import '../nutrition/nutrition_screen.dart';
 import '../../data/repositories/supplement_repository.dart';
@@ -210,6 +212,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _confirmDeleteCloudGroupData(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete cloud group data?'),
+        content: const Text(
+          'This leaves all Training Crew groups and deletes your shared workouts and reactions from the cloud. Your local workout history on this device stays untouched.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.error,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete cloud data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(crewProvider.notifier).deleteAllCloudData();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cloud group data deleted')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyCrewError(error, action: 'delete cloud group data'),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   String _backupStatusLabel(BackupOperationState state) {
     switch (state.status) {
       case BackupOperationStatus.signingIn:
@@ -375,6 +422,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const _SectionLabel('Danger zone'),
           _Group(
             children: [
+              _SettingsRow(
+                icon: LucideIcons600.cloudOff,
+                destructive: true,
+                title: 'Delete cloud group data',
+                subtitle: 'Leave all groups and remove shared workouts',
+                onTap: () => _confirmDeleteCloudGroupData(context),
+              ),
               _SettingsRow(
                 icon: LucideIcons600.trash2,
                 destructive: true,

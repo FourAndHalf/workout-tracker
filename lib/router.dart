@@ -11,6 +11,7 @@ import 'features/history/session_detail_screen.dart';
 import 'features/progress/progress_hub_screen.dart';
 import 'features/nutrition/nutrition_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/crew/crew_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -101,6 +102,11 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/crew',
+      builder: (context, state) => const CrewScreen(),
     ),
   ],
 );
