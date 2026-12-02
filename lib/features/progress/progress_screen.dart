@@ -18,8 +18,10 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../main.dart';
+import '../explore/explore_providers.dart';
 import '../home/home_providers.dart';
 import '../home/widgets/dashboard_stats.dart' show compactKg, groupThousands;
+import 'strength_exercises.dart';
 
 /// One-tap time windows for the strength chart (replacing a date picker).
 enum StrengthRange {
@@ -76,16 +78,17 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(workoutRepositoryProvider);
+    final library = ref.watch(libraryProvider).value;
     return Scaffold(
       appBar: widget.embedded ? null : AppBar(title: const Text('Progress')),
-      body: FutureBuilder<List<String>>(
-        future: repository.getExerciseNames(),
-        builder: (context, namesSnapshot) {
-          if (!namesSnapshot.hasData) {
+      body: FutureBuilder<List<ExerciseLog>>(
+        future: repository.getAllExerciseLogs(),
+        builder: (context, logsSnapshot) {
+          if (!logsSnapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final names = namesSnapshot.data!;
-          if (names.isEmpty) {
+          final logs = logsSnapshot.data!;
+          if (logs.isEmpty) {
             return EmptyState(
               icon: LucideIcons600.chartLine,
               message: 'Log a workout to see your progress',
@@ -94,7 +97,13 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               onAction: () => GoRouter.maybeOf(context)?.go('/programs'),
             );
           }
-          final selected = names.contains(_exercise) ? _exercise! : names.first;
+          final names = strengthTrendExerciseNames(logs, library: library);
+          final selected = names.isEmpty
+              ? null
+              : (names.contains(_exercise) ? _exercise! : names.first);
+          final selectedLogs = selected == null
+              ? const <ExerciseLog>[]
+              : logs.where((log) => log.exerciseName == selected).toList();
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
@@ -105,19 +114,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              FutureBuilder<List<ExerciseLog>>(
-                future: repository.getExerciseHistory(selected),
-                builder: (context, snapshot) => _StrengthCard(
-                  names: names,
-                  selected: selected,
-                  onExercise: (value) => setState(() => _exercise = value),
+              _StrengthCard(
+                names: names,
+                selected: selected,
+                onExercise: (value) => setState(() => _exercise = value),
+                range: _range,
+                onRange: (value) => setState(() => _range = value),
+                points: dailyBestWeights(
+                  selectedLogs,
                   range: _range,
-                  onRange: (value) => setState(() => _range = value),
-                  points: dailyBestWeights(
-                    snapshot.data ?? const <ExerciseLog>[],
-                    range: _range,
-                    now: DateTime.now(),
-                  ),
+                  now: DateTime.now(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -446,7 +452,7 @@ String _kg(double kg) =>
 
 class _StrengthCard extends StatelessWidget {
   final List<String> names;
-  final String selected;
+  final String? selected;
   final ValueChanged<String> onExercise;
   final StrengthRange range;
   final ValueChanged<StrengthRange> onRange;
@@ -482,11 +488,12 @@ class _StrengthCard extends StatelessWidget {
               Expanded(
                 child: Text('Strength trend', style: textTheme.titleMedium),
               ),
-              _ExercisePicker(
-                names: names,
-                selected: selected,
-                onSelected: onExercise,
-              ),
+              if (names.isNotEmpty && selected != null)
+                _ExercisePicker(
+                  names: names,
+                  selected: selected!,
+                  onSelected: onExercise,
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -512,7 +519,9 @@ class _StrengthCard extends StatelessWidget {
             child: points.length < 2
                 ? Center(
                     child: Text(
-                      points.isEmpty
+                      names.isEmpty
+                          ? 'Log a weighted compound lift to track strength'
+                          : points.isEmpty
                           ? 'No weighted sets in this range'
                           : 'Log another session to see a trend',
                       style: textTheme.bodyMedium?.copyWith(
