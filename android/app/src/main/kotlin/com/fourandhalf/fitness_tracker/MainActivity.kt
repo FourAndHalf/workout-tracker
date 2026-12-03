@@ -1,6 +1,8 @@
 package com.fourandhalf.fitness_tracker
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -8,15 +10,18 @@ import android.net.NetworkRequest
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val METHOD_CHANNEL = "com.fourandhalf.fitness_tracker/connectivity/methods"
         private const val EVENT_CHANNEL = "com.fourandhalf.fitness_tracker/connectivity/events"
+        private const val SHARE_CHANNEL = "com.fourandhalf.fitness_tracker/share"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -34,6 +39,18 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "getIsOnline") {
                     result.success(isCurrentlyOnline())
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "shareImage") {
+                    val path = call.argument<String>("path")
+                    val title = call.argument<String>("title")
+                    val text = call.argument<String>("text")
+                    result.success(shareImageFile(path, title, text))
                 } else {
                     result.notImplemented()
                 }
@@ -61,6 +78,49 @@ class MainActivity : FlutterActivity() {
         eventSink = null
         lastEmittedOnline = null
         super.onDestroy()
+    }
+
+    private fun shareImageFile(path: String?, title: String?, text: String?): Boolean {
+        if (path.isNullOrBlank()) return false
+        val sourceFile = File(path)
+        if (!sourceFile.exists() || !sourceFile.isFile) return false
+
+        return try {
+            val authority = "$packageName.fileprovider"
+            val uri = try {
+                FileProvider.getUriForFile(this, authority, sourceFile)
+            } catch (_: IllegalArgumentException) {
+                val cacheExportDir = File(cacheDir, "milestone_exports").apply { mkdirs() }
+                val cachedFile = File(cacheExportDir, sourceFile.name)
+                sourceFile.copyTo(cachedFile, overwrite = true)
+                FileProvider.getUriForFile(this, authority, cachedFile)
+            }
+
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (!title.isNullOrBlank()) {
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                }
+                if (!text.isNullOrBlank()) {
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                clipData = ClipData.newRawUri(title ?: "milestone_token", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            val chooser = Intent.createChooser(
+                shareIntent,
+                if (title.isNullOrBlank()) "Share milestone token" else title,
+            ).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            startActivity(chooser)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun isCurrentlyOnline(): Boolean {

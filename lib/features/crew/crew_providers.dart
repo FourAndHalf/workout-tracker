@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../data/models/crew_model.dart';
 import '../../data/repositories/crew_cache_repository.dart';
+import '../../data/repositories/milestone_token_repository.dart';
 import '../../main.dart';
 import '../../services/connectivity_monitor.dart';
 import '../../services/crew_service.dart';
@@ -27,6 +28,8 @@ class CrewState {
   final DateTime? lastSyncedAt;
   final bool isShowingCachedData;
   final String? errorMessage;
+  final int localTotalWorkouts;
+  final List<int> localEarnedMilestones;
 
   const CrewState({
     this.isLoading = true,
@@ -46,6 +49,8 @@ class CrewState {
     this.lastSyncedAt,
     this.isShowingCachedData = false,
     this.errorMessage,
+    this.localTotalWorkouts = 0,
+    this.localEarnedMilestones = const [],
   });
 
   CrewGroup? get selectedGroup {
@@ -82,6 +87,8 @@ class CrewState {
     bool? isShowingCachedData,
     String? errorMessage,
     bool clearError = false,
+    int? localTotalWorkouts,
+    List<int>? localEarnedMilestones,
   }) => CrewState(
     isLoading: isLoading ?? this.isLoading,
     isSyncing: isSyncing ?? this.isSyncing,
@@ -104,6 +111,8 @@ class CrewState {
         : (lastSyncedAt ?? this.lastSyncedAt),
     isShowingCachedData: isShowingCachedData ?? this.isShowingCachedData,
     errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    localTotalWorkouts: localTotalWorkouts ?? this.localTotalWorkouts,
+    localEarnedMilestones: localEarnedMilestones ?? this.localEarnedMilestones,
   );
 }
 
@@ -112,6 +121,7 @@ class CrewNotifier extends StateNotifier<CrewState> {
   final CrewSyncService _syncService;
   final CrewCacheRepository _cacheRepo;
   final ConnectivityMonitor _connectivity;
+  final MilestoneTokenRepository? _milestoneRepo;
 
   StreamSubscription<CrewSyncStatus>? _syncSub;
   StreamSubscription<bool>? _connectivitySub;
@@ -123,8 +133,10 @@ class CrewNotifier extends StateNotifier<CrewState> {
     this._syncService,
     this._cacheRepo,
     this._connectivity, {
+    MilestoneTokenRepository? milestoneRepo,
     bool autoLoad = true,
-  }) : super(CrewState(isConfigured: _service.isConfigured)) {
+  }) : _milestoneRepo = milestoneRepo,
+       super(CrewState(isConfigured: _service.isConfigured)) {
     _syncSub = _syncService.statusStream.listen(_handleSyncStatus);
     _connectivitySub = _connectivity.onConnectivityChanged.listen(
       _handleConnectivityChanged,
@@ -169,6 +181,45 @@ class CrewNotifier extends StateNotifier<CrewState> {
         isOffline: true,
         isShowingCachedData: state.groups.isNotEmpty,
       );
+    }
+  }
+
+  Future<({int totalWorkouts, List<int> milestones})?>
+  _loadLocalMilestones() async {
+    final repo = _milestoneRepo;
+    if (repo == null) return null;
+    try {
+      final collection = await repo.loadCollection();
+      return (
+        totalWorkouts: collection.totalWorkouts,
+        milestones: [
+          for (final token in collection.earnedTokens)
+            token.spec.milestoneCount,
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _syncLocalMilestonesToGroups(
+    List<String> groupIds, {
+    ({int totalWorkouts, List<int> milestones})? localSnapshot,
+  }) async {
+    if (!_service.isConfigured || groupIds.isEmpty) return;
+    final snapshot = localSnapshot ?? await _loadLocalMilestones();
+    if (snapshot == null) return;
+    if (snapshot.totalWorkouts <= 0 && snapshot.milestones.isEmpty) return;
+    for (final groupId in groupIds) {
+      try {
+        await _service.syncMemberMilestones(
+          groupId: groupId,
+          totalWorkouts: snapshot.totalWorkouts,
+          earnedMilestones: snapshot.milestones,
+        );
+      } catch (_) {
+        // Best-effort milestone sync; ignore schema-lag or transient errors.
+      }
     }
   }
 
@@ -235,6 +286,7 @@ class CrewNotifier extends StateNotifier<CrewState> {
       pendingRows,
       cachedUid,
     );
+    final localSnapshot = await _loadLocalMilestones();
 
     final online = await _connectivity.isOnline;
 
@@ -259,6 +311,8 @@ class CrewNotifier extends StateNotifier<CrewState> {
         lastSyncedAt: cachedUpdatedAt,
         isShowingCachedData: cachedGroups.isNotEmpty,
         clearError: true,
+        localTotalWorkouts: localSnapshot?.totalWorkouts,
+        localEarnedMilestones: localSnapshot?.milestones,
       );
       return;
     }
@@ -284,6 +338,8 @@ class CrewNotifier extends StateNotifier<CrewState> {
         lastSyncedAt: cachedUpdatedAt,
         isShowingCachedData: cachedGroups.isNotEmpty,
         clearError: true,
+        localTotalWorkouts: localSnapshot?.totalWorkouts,
+        localEarnedMilestones: localSnapshot?.milestones,
       );
       return;
     }
@@ -312,6 +368,8 @@ class CrewNotifier extends StateNotifier<CrewState> {
         lastSyncedAt: cachedUpdatedAt ?? state.lastSyncedAt,
         isShowingCachedData: cachedGroups.isNotEmpty,
         clearError: true,
+        localTotalWorkouts: localSnapshot?.totalWorkouts,
+        localEarnedMilestones: localSnapshot?.milestones,
       );
     }
 
@@ -325,6 +383,10 @@ class CrewNotifier extends StateNotifier<CrewState> {
       final groups = await _service.listMyGroups();
       await _syncService.cacheJoinedGroupIds([for (final g in groups) g.id]);
       await _cacheRepo.saveGroups(groups);
+      await _syncLocalMilestonesToGroups(
+        [for (final g in groups) g.id],
+        localSnapshot: localSnapshot,
+      );
 
       String? activeId;
       if (groups.isNotEmpty) {
@@ -374,6 +436,8 @@ class CrewNotifier extends StateNotifier<CrewState> {
           pendingSyncCount: remWorkouts + remReactions,
           pendingReactionKeys: remKeys,
           clearError: true,
+          localTotalWorkouts: localSnapshot?.totalWorkouts,
+          localEarnedMilestones: localSnapshot?.milestones,
         );
         return;
       }
@@ -395,6 +459,8 @@ class CrewNotifier extends StateNotifier<CrewState> {
         lastSyncedAt: DateTime.now(),
         isShowingCachedData: false,
         clearError: true,
+        localTotalWorkouts: localSnapshot?.totalWorkouts,
+        localEarnedMilestones: localSnapshot?.milestones,
       );
     } catch (error) {
       final remWorkouts = await _syncService.pendingWorkoutCount();
@@ -512,6 +578,7 @@ class CrewNotifier extends StateNotifier<CrewState> {
       );
       await _syncService.saveDisplayName(displayName);
       await _cacheRepo.saveCachedUserId(_service.currentUserId);
+      await _syncLocalMilestonesToGroups([group.id]);
       final prefs = await safeSharedPreferences();
       await prefs?.setString(crewSelectedGroupIdPrefKey, group.id);
       _selectionEpoch++;
@@ -546,6 +613,7 @@ class CrewNotifier extends StateNotifier<CrewState> {
       );
       await _syncService.saveDisplayName(displayName);
       await _cacheRepo.saveCachedUserId(_service.currentUserId);
+      await _syncLocalMilestonesToGroups([group.id]);
       final prefs = await safeSharedPreferences();
       await prefs?.setString(crewSelectedGroupIdPrefKey, group.id);
       _selectionEpoch++;
@@ -771,10 +839,17 @@ class CrewNotifier extends StateNotifier<CrewState> {
 }
 
 final crewProvider = StateNotifierProvider<CrewNotifier, CrewState>((ref) {
+  MilestoneTokenRepository? milestoneRepo;
+  try {
+    milestoneRepo = ref.watch(milestoneTokenRepositoryProvider);
+  } catch (_) {
+    milestoneRepo = null;
+  }
   return CrewNotifier(
     ref.watch(crewServiceProvider),
     ref.watch(crewSyncServiceProvider),
     ref.watch(crewCacheRepositoryProvider),
     ref.watch(connectivityMonitorProvider),
+    milestoneRepo: milestoneRepo,
   );
 });

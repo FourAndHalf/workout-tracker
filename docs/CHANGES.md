@@ -176,6 +176,18 @@ describe the result.
 | P6 | The screen renderer now blurs shadows as a device does (`flutter_test` paints them as hard slabs by default, which looked like a coloured ledge under buttons and cards) | `tool/screens/render_screens_test.dart` sets `debugDisableShadows = false` |
 | P7 | ~~Android home-screen widget restyled~~ Not done: `QuoteCardRenderer.kt` still draws the old greys and JetBrains Mono | open |
 
+## 6d. Milestone reward tokens (Calibrated Foundry Plates)
+*Milestone tokens feature.*
+
+Researched and implemented the **Calibrated Foundry Plates** digital reward token system (`docs/MILESTONE_TOKENS.md`) aligned with the Paper & Ink design system (`design/DESIGN.md` §2, §9).
+
+| ID | Claim | Where | Verified by |
+|---|---|---|---|
+| M1 | Progression follows `[1, 5, 10, 25, 50, 75, 100]` and every `50` thereafter (`150, 200, ...`); Drift `milestone_tokens` table (schema v7) backfills existing sessions and survives restarts and partial `clearUserDataSince` clears | `milestone_token.dart`, `milestone_token_repository.dart`, `app_database.dart` | `test/data/milestone_token_test.dart`, `test/data/milestone_token_repository_test.dart` |
+| M2 | Vector `PlateTokenGraphic` / `PlateTokenPill`, offscreen `dart:ui` PNG card renderer (`1080×1350`), and `PlatformTokenExportService` + Android `FileProvider` share bridge | `plate_token.dart`, `token_card_renderer.dart`, `token_export_service.dart`, `MainActivity.kt` | `test/services/token_export_service_test.dart` |
+| M3 | Home `_MilestoneModule` displays earned plate miniatures and navigates to `/tokens` (`MilestoneVaultScreen` + `TokenDetailSheet`, respecting 1-champagne & 1-coral budgets) | `dashboard_stats.dart`, `milestone_vault_screen.dart`, `router.dart` | `test/features/home_screen_test.dart`, `test/features/tokens/milestone_vault_screen_test.dart`, `test/core/design_rules_test.dart` |
+| M4 | Workout completion mints and forwards milestone metadata through `CrewSyncService`, `CrewService`, `CrewNotifier`, `CrewScreen` (member pills, token sheet, feed unlock badge), and Supabase migration `002_milestone_tokens.sql` | `active_workout_provider.dart`, `crew_model.dart`, `crew_sync_service.dart`, `crew_service.dart`, `crew_providers.dart`, `crew_screen.dart`, `002_milestone_tokens.sql` | `test/features/crew/crew_milestone_tokens_test.dart`, `test/features/crew_screen_test.dart`, `test/core/design_rules_test.dart` |
+
 ## 6b. Explore body figure: anatomical SVG
 *Branch `claude/endurance-fitness-tracker-bkq1lo`.*
 

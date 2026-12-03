@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/catalog/catalog_screen.dart';
+import 'features/catalog/catalog_track_detail_screen.dart';
+import 'features/crew/crew_screen.dart';
 import 'features/explore/explore_screen.dart';
-import 'features/explore/split_detail_screen.dart';
+import 'features/history/session_detail_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/main_navigation_scaffold.dart';
-import 'features/program/program_list_screen.dart';
-import 'features/program/day_detail_screen.dart';
-import 'features/history/session_detail_screen.dart';
-import 'features/progress/progress_hub_screen.dart';
 import 'features/nutrition/nutrition_screen.dart';
+import 'features/program/builder/track_builder_screen.dart';
+import 'features/program/day_detail_screen.dart';
+import 'features/program/program_list_screen.dart';
+import 'features/progress/progress_hub_screen.dart';
 import 'features/settings/settings_screen.dart';
-import 'features/crew/crew_screen.dart';
+import 'features/tokens/milestone_vault_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -56,17 +59,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/explore',
-              builder: (context, state) => ExploreScreen(
-                startOnSplits: state.uri.queryParameters['tab'] == 'splits',
-              ),
-              routes: [
-                GoRoute(
-                  path: 'split/:programId',
-                  builder: (context, state) => SplitDetailScreen(
-                    programId: state.pathParameters['programId']!,
-                  ),
-                ),
-              ],
+              builder: (context, state) => const ExploreScreen(),
             ),
           ],
         ),
@@ -107,6 +100,40 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       path: '/crew',
       builder: (context, state) => const CrewScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/tokens',
+      builder: (context, state) => const MilestoneVaultScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/catalog',
+      builder: (context, state) => CatalogScreen(
+        initialSegment: state.uri.queryParameters['tab'] == 'community' ? 1 : 0,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/catalog/:source/:trackId',
+      builder: (context, state) => CatalogTrackDetailScreen(
+        source: state.pathParameters['source']!,
+        trackId: state.pathParameters['trackId']!,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/track-builder',
+      builder: (context, state) => TrackBuilderScreen(
+        cloneFromProgramId: state.uri.queryParameters['cloneFrom'],
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/track-builder/:programId',
+      builder: (context, state) => TrackBuilderScreen(
+        programId: state.pathParameters['programId'],
+      ),
     ),
   ],
 );

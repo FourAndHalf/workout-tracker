@@ -24,6 +24,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analytics = ref.watch(dashboardAnalyticsProvider);
+    final milestoneState = ref.watch(milestoneCollectionProvider).value;
     ref.listen(dashboardAnalyticsProvider, (_, next) {
       final data = next.value;
       if (data != null) {
@@ -49,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(dashboardAnalyticsProvider);
+            ref.invalidate(milestoneCollectionProvider);
             await ref.read(dashboardAnalyticsProvider.future);
             await ref.read(crewProvider.notifier).load(flushOutbox: true);
           },
@@ -74,7 +76,11 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   error: (error, _) =>
                       const _AnalyticsMessage('Analytics unavailable'),
-                  data: (data) => DashboardStats(data: data, now: now),
+                  data: (data) => DashboardStats(
+                    data: data,
+                    now: now,
+                    milestoneState: milestoneState,
+                  ),
                 ),
               ],
             ),
@@ -145,6 +151,9 @@ class _TodayCard extends ConsumerWidget {
     final next = this.next;
     final active = ref.watch(activeWorkoutSessionProvider);
     final resuming = active != null;
+    final programAsync = ref.watch(currentProgramProvider);
+    final program = programAsync.value;
+    final hasNoTrack = !resuming && !programAsync.isLoading && program == null;
 
     final String eyebrow;
     final String title;
@@ -153,11 +162,17 @@ class _TodayCard extends ConsumerWidget {
       eyebrow = 'In progress';
       title = active.dayName;
       details = 'Pick up where you left off';
+    } else if (hasNoTrack) {
+      eyebrow = 'GET STARTED';
+      title = 'No track selected';
+      details = 'Pick a prebuilt program or split, or build your own.';
     } else if (next != null) {
       eyebrow = trainedToday ? 'Up next' : "Today's session";
       title = next.dayName;
       details = [
-        'Week ${next.weekNumber}',
+        next.isRepeatingSplit
+            ? 'Cycle ${next.cycleNumber}'
+            : 'Week ${next.weekNumber}',
         '${next.exerciseCount} exercises',
         if (next.estimatedMinutes > 0) '~${next.estimatedMinutes} min',
       ].join(' · ');
@@ -167,17 +182,19 @@ class _TodayCard extends ConsumerWidget {
       details = null;
     }
 
-    final program = ref.watch(currentProgramProvider).value;
+    final located = (!resuming && next != null && program != null)
+        ? locateDayOrNull(program, next.dayId)
+        : null;
     final VoidCallback? onStart = resuming
         ? () => context.push('/programs/${active.programId}/${active.dayId}')
-        : next == null || program == null
+        : located == null
         ? null
         : () {
-            final (week, day) = locateDay(program, next.dayId);
+            final (week, day) = located;
             startWorkoutAndOpen(
               context,
               ref,
-              programId: next.programId,
+              programId: next!.programId,
               week: week,
               day: day,
             );
@@ -214,7 +231,7 @@ class _TodayCard extends ConsumerWidget {
                             foreground: colors.info,
                             background: colors.infoContainer,
                           ),
-                        ] else if (trainedToday) ...[
+                        ] else if (!hasNoTrack && trainedToday) ...[
                           const SizedBox(width: 8),
                           StatusBadge(
                             'Trained today',
@@ -251,24 +268,44 @@ class _TodayCard extends ConsumerWidget {
           const SizedBox(height: 24),
           Row(
             children: [
-              Expanded(
-                child: AccentButton(
-                  icon: resuming
-                      ? LucideIcons600.arrowRight
-                      : LucideIcons600.play,
-                  label: resuming ? 'Resume workout' : 'Start workout',
-                  onPressed: onStart,
+              if (hasNoTrack) ...[
+                Expanded(
+                  child: AccentButton(
+                    key: const ValueKey('home-choose-track'),
+                    icon: LucideIcons600.compass,
+                    label: 'Choose a track',
+                    onPressed: () => context.push('/catalog'),
+                  ),
                 ),
-              ),
-              if (!resuming && next != null) ...[
                 const SizedBox(width: 10),
                 RoundIconButton(
-                  icon: LucideIcons600.listChecks,
-                  tooltip: 'Preview ${next.dayName}',
+                  key: const ValueKey('home-create-track'),
+                  icon: LucideIcons600.plus,
+                  tooltip: 'Create custom track',
                   size: 54,
-                  onPressed: () =>
-                      context.push('/programs/${next.programId}/${next.dayId}'),
+                  onPressed: () => context.push('/track-builder'),
                 ),
+              ] else ...[
+                Expanded(
+                  child: AccentButton(
+                    icon: resuming
+                        ? LucideIcons600.arrowRight
+                        : LucideIcons600.play,
+                    label: resuming ? 'Resume workout' : 'Start workout',
+                    onPressed: onStart,
+                  ),
+                ),
+                if (!resuming && next != null) ...[
+                  const SizedBox(width: 10),
+                  RoundIconButton(
+                    icon: LucideIcons600.listChecks,
+                    tooltip: 'Preview ${next.dayName}',
+                    size: 54,
+                    onPressed: () => context.push(
+                      '/programs/${next.programId}/${next.dayId}',
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

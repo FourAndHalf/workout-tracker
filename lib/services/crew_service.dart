@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/models/crew_model.dart';
+import '../data/models/milestone_token.dart';
 
 /// Build-time Supabase configuration passed via `--dart-define`:
 /// ```bash
@@ -130,6 +131,11 @@ abstract class CrewService {
     required String displayName,
     required WorkoutActivityPayload payload,
   });
+  Future<void> syncMemberMilestones({
+    required String groupId,
+    required int totalWorkouts,
+    required List<int> earnedMilestones,
+  });
   Future<void> setReaction({
     required String activityId,
     required String emoji,
@@ -191,6 +197,13 @@ class UnconfiguredCrewService implements CrewService {
     required String displayName,
     required WorkoutActivityPayload payload,
   }) => Future.error(const CrewNotConfiguredException());
+
+  @override
+  Future<void> syncMemberMilestones({
+    required String groupId,
+    required int totalWorkouts,
+    required List<int> earnedMilestones,
+  }) async {}
 
   @override
   Future<void> setReaction({
@@ -389,7 +402,16 @@ class SupabaseCrewService implements CrewService {
   }) async {
     final client = await _getClient();
     final uid = await ensureSignedIn();
-    await client.from('workout_activities').upsert({
+    final sanitizedMilestones =
+        payload.earnedMilestones.where(isWorkoutMilestone).toSet().toList()
+          ..sort();
+    final validUnlocked =
+        payload.unlockedMilestone != null &&
+            isWorkoutMilestone(payload.unlockedMilestone!)
+        ? payload.unlockedMilestone
+        : null;
+
+    final baseRow = <String, dynamic>{
       'group_id': groupId,
       'user_id': uid,
       'local_session_id': payload.localSessionId,
@@ -404,7 +426,59 @@ class SupabaseCrewService implements CrewService {
       'top_lift_summary': payload.topLiftSummary,
       'streak_days': payload.streakDays,
       'finished_at': payload.finishedAt.toUtc().toIso8601String(),
-    }, onConflict: 'group_id,user_id,local_session_id');
+    };
+    final fullRow = <String, dynamic>{
+      ...baseRow,
+      'total_workouts': payload.totalWorkouts,
+      'earned_milestones': sanitizedMilestones,
+      'unlocked_milestone': validUnlocked,
+    };
+
+    try {
+      await client
+          .from('workout_activities')
+          .upsert(fullRow, onConflict: 'group_id,user_id,local_session_id');
+    } on PostgrestException catch (error) {
+      final code = (error.code ?? '').trim().toUpperCase();
+      if (code == '42703' || code == 'PGRST204') {
+        await client
+            .from('workout_activities')
+            .upsert(baseRow, onConflict: 'group_id,user_id,local_session_id');
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  @override
+  Future<void> syncMemberMilestones({
+    required String groupId,
+    required int totalWorkouts,
+    required List<int> earnedMilestones,
+  }) async {
+    final client = await _getClient();
+    await ensureSignedIn();
+    final sanitized =
+        earnedMilestones.where(isWorkoutMilestone).toSet().toList()..sort();
+    try {
+      await client.rpc(
+        'sync_member_milestones',
+        params: {
+          'p_group_id': groupId,
+          'p_total_workouts': totalWorkouts,
+          'p_earned_milestones': sanitized,
+        },
+      );
+    } on PostgrestException catch (error) {
+      final code = (error.code ?? '').trim().toUpperCase();
+      if (code == '42883' ||
+          code == 'PGRST202' ||
+          code == '42703' ||
+          code == 'PGRST204') {
+        return;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -532,6 +606,29 @@ class InMemoryCrewService implements CrewService {
     _userId = userId;
   }
 
+  /// Test helper to seed a member's total workouts and milestone tokens.
+  void seedMemberMilestones({
+    required String groupId,
+    required String userId,
+    required int totalWorkouts,
+    List<int>? earnedMilestones,
+  }) {
+    final list = _members[groupId];
+    if (list == null) return;
+    final idx = list.indexWhere((m) => m.userId == userId);
+    if (idx == -1) return;
+    final resolved =
+        (earnedMilestones ?? milestonesReachedForCount(totalWorkouts))
+            .where(isWorkoutMilestone)
+            .toSet()
+            .toList()
+          ..sort();
+    list[idx] = list[idx].copyWith(
+      totalWorkouts: totalWorkouts,
+      earnedMilestones: resolved,
+    );
+  }
+
   void _checkOnline() {
     if (isOffline || failNextNetworkCall) {
       failNextNetworkCall = false;
@@ -611,13 +708,7 @@ class InMemoryCrewService implements CrewService {
     final existingIdx = list.indexWhere((m) => m.userId == _userId);
     if (existingIdx >= 0) {
       final existing = list[existingIdx];
-      list[existingIdx] = CrewMember(
-        groupId: match.id,
-        userId: _userId,
-        displayName: displayName.trim(),
-        role: existing.role,
-        joinedAt: existing.joinedAt,
-      );
+      list[existingIdx] = existing.copyWith(displayName: displayName.trim());
       return match;
     }
     if (list.length >= match.maxMembers) {
@@ -668,6 +759,35 @@ class InMemoryCrewService implements CrewService {
     _checkOnline();
     final list = _activities[groupId];
     if (list == null) return;
+    final sanitizedMilestones =
+        payload.earnedMilestones.where(isWorkoutMilestone).toSet().toList()
+          ..sort();
+    final validUnlocked =
+        payload.unlockedMilestone != null &&
+            isWorkoutMilestone(payload.unlockedMilestone!)
+        ? payload.unlockedMilestone
+        : null;
+
+    final membersList = _members[groupId];
+    if (membersList != null) {
+      final mIdx = membersList.indexWhere((m) => m.userId == _userId);
+      if (mIdx >= 0) {
+        final existing = membersList[mIdx];
+        final nextTotal = max(existing.totalWorkouts, payload.totalWorkouts);
+        final merged = <int>{
+          ...existing.effectiveMilestones,
+          ...sanitizedMilestones,
+          ...milestonesReachedForCount(nextTotal),
+          if (validUnlocked != null) validUnlocked,
+        }.toList()
+          ..sort();
+        membersList[mIdx] = existing.copyWith(
+          totalWorkouts: nextTotal,
+          earnedMilestones: merged,
+        );
+      }
+    }
+
     final idx = list.indexWhere(
       (a) =>
           a.userId == _userId && a.localSessionId == payload.localSessionId,
@@ -689,12 +809,40 @@ class InMemoryCrewService implements CrewService {
       streakDays: payload.streakDays,
       finishedAt: payload.finishedAt,
       reactions: idx >= 0 ? list[idx].reactions : const [],
+      totalWorkouts: payload.totalWorkouts,
+      earnedMilestones: sanitizedMilestones,
+      unlockedMilestone: validUnlocked,
     );
     if (idx >= 0) {
       list[idx] = activity;
     } else {
       list.add(activity);
     }
+  }
+
+  @override
+  Future<void> syncMemberMilestones({
+    required String groupId,
+    required int totalWorkouts,
+    required List<int> earnedMilestones,
+  }) async {
+    _checkOnline();
+    final list = _members[groupId];
+    if (list == null) return;
+    final idx = list.indexWhere((m) => m.userId == _userId);
+    if (idx == -1) return;
+    final current = list[idx];
+    final nextTotal = max(current.totalWorkouts, totalWorkouts);
+    final merged = <int>{
+      ...current.effectiveMilestones,
+      ...earnedMilestones.where(isWorkoutMilestone),
+      ...milestonesReachedForCount(nextTotal),
+    }.toList()
+      ..sort();
+    list[idx] = current.copyWith(
+      totalWorkouts: nextTotal,
+      earnedMilestones: merged,
+    );
   }
 
   @override
@@ -761,13 +909,7 @@ class InMemoryCrewService implements CrewService {
     final idx = list.indexWhere((m) => m.userId == _userId);
     if (idx >= 0) {
       final m = list[idx];
-      list[idx] = CrewMember(
-        groupId: m.groupId,
-        userId: m.userId,
-        displayName: displayName.trim(),
-        role: m.role,
-        joinedAt: m.joinedAt,
-      );
+      list[idx] = m.copyWith(displayName: displayName.trim());
     }
   }
 

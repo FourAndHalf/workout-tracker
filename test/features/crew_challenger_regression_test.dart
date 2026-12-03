@@ -514,7 +514,7 @@ void main() {
               .data
               .values
               .single,
-          6,
+          upgraded.schemaVersion,
         );
         expect(
           (await upgraded.select(upgraded.programs).get()).single.name,

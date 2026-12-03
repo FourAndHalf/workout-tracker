@@ -9,7 +9,6 @@ import 'package:fitness_tracker/data/models/library_model.dart';
 import 'package:fitness_tracker/data/models/program_model.dart';
 import 'package:fitness_tracker/data/repositories/program_repository.dart';
 import 'package:fitness_tracker/features/explore/explore_providers.dart';
-import 'package:fitness_tracker/features/program/program_providers.dart';
 import 'package:fitness_tracker/main.dart';
 import 'package:fitness_tracker/router.dart';
 import 'package:flutter/material.dart';
@@ -17,9 +16,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// End to end: pick a split in Explore, start it from Programs, log every
-/// set of the first day (straight sets, a superset and a timed plank),
-/// finish, and see the next day and the history update.
+/// End to end: start from empty Home, pick a split in Catalog, enroll it,
+/// start it from Programs, log every set of the first day (straight sets, a
+/// superset and a timed plank), finish, and see the next day and history update.
 
 final _library = LibraryModel.fromJson(
   jsonDecode(File('assets/library/library.json').readAsStringSync())
@@ -39,8 +38,21 @@ ProgramModel _program(String id) {
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 40; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    });
+    await tester.pump();
+  }
 }
 
 Future<void> _tapNav(WidgetTester tester, String label) async {
@@ -56,7 +68,7 @@ void main() {
     appRouter.go('/');
   });
 
-  testWidgets('a split can be started and a full session logged', (
+  testWidgets('a split can be enrolled via Catalog and a full session logged', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(430, 2400);
@@ -70,38 +82,36 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           libraryProvider.overrideWith((ref) async => _library),
-          exploreSplitsProvider.overrideWith(
-            (ref) async => [
-              for (final id in ProgramRepository.bundledSplitAssets.keys)
-                _program(id),
-            ],
-          ),
-          availableProgramsProvider.overrideWith(
-            (ref) async => [
-              for (final id in ProgramRepository.bundledProgramAssets.keys)
-                _program(id),
-            ],
-          ),
-          currentProgramProvider.overrideWith(
-            (ref) async => _program(ref.watch(selectedProgramIdProvider)),
-          ),
         ],
         child: const FitnessTrackerApp(),
       ),
     );
     await _settle(tester);
 
-    // 1. Explore → Splits → Gym Full Body → Use this split.
-    await _tapNav(tester, 'Explore');
-    await tester.tap(find.text('Splits'));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('split-split-gym-full-3')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const Key('useSplit')));
+    // 1. Fresh install starts on Home with no track selected -> open Catalog.
+    await _pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('home-choose-track')),
+    );
+    expect(find.text('No track selected'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-choose-track')));
     await _settle(tester);
 
-    // 2. Programs shows the split's first day as the one to start.
-    expect(find.text('Week 1 of 4'), findsOneWidget);
+    // 2. Catalog -> Prebuilt -> Gym Full Body -> Use this track.
+    final splitCard = find.byKey(const ValueKey('catalog-prebuilt-split-gym-full-3'));
+    await _pumpUntilFound(tester, splitCard);
+    await tester.ensureVisible(splitCard);
+    await tester.tap(splitCard);
+    await _settle(tester);
+
+    final primaryAction = find.byKey(const Key('catalog-primary-action'));
+    await _pumpUntilFound(tester, primaryAction);
+    expect(find.text('Use this track'), findsOneWidget);
+    await tester.tap(primaryAction);
+    await _settle(tester);
+
+    // 3. Programs shows the split's first day as the one to start.
+    await _pumpUntilFound(tester, find.text('Week 1 of 4'));
     expect(find.text('0/3 done'), findsOneWidget);
     final dayA = find.widgetWithText(AppCard, 'Full Body A');
     expect(find.descendant(of: dayA, matching: find.text('Start')), findsOne);
@@ -109,7 +119,7 @@ void main() {
     await _settle(tester);
     expect(find.text('Finish workout'), findsOneWidget);
 
-    // 3. Log every set: reps-based sets by their button, the plank by its
+    // 4. Log every set: reps-based sets by their button, the plank by its
     //    countdown. The superset's two exercises each log on their own tile.
     final day = _program('split-gym-full-3').weeks.first.days.first;
     final expectedSets = day.blocks
@@ -143,13 +153,16 @@ void main() {
     await tester.tap(find.text('Finish workout'));
     await _settle(tester);
 
-    // 4. The session and every set are stored against the split.
+    // 5. The session (with track snapshot) and every set are stored against the split.
     final sessions = await tester.runAsync(
       () => db.select(db.workoutSessions).get(),
     );
     expect(sessions, hasLength(1));
     final session = sessions!.single;
     expect(session.programId, 'split-gym-full-3');
+    expect(session.programName, 'Gym Full Body');
+    expect(session.trackVersion, 1);
+    expect(session.daySnapshotJson, isNotNull);
     expect(session.dayId, day.id);
     expect(session.finishedAt, isNotNull);
     final logs = await tester.runAsync(() => db.select(db.exerciseLogs).get());
@@ -171,7 +184,7 @@ void main() {
       isTrue,
     );
 
-    // 5. Programs moves on to day B; day A is done.
+    // 6. Programs moves on to day B; day A is done.
     await _tapNav(tester, 'Programs');
     expect(find.text('1/3 done'), findsOneWidget);
     expect(
@@ -189,10 +202,21 @@ void main() {
       findsOne,
     );
 
-    // 6. History lists the session.
+    // 7. History lists the session and its track name.
     await _tapNav(tester, 'Progress');
     await tester.tap(find.text('History'));
     await _settle(tester);
     expect(find.text('Full Body A'), findsWidgets);
+    expect(find.textContaining('Gym Full Body'), findsWidgets);
+
+    // 8. Deleting the track leaves historical sessions & SessionDetail intact.
+    await tester.runAsync(
+      () => ProgramRepository(db).deleteSavedTrack('split-gym-full-3'),
+    );
+    await tester.ensureVisible(find.text('Full Body A').last);
+    await tester.tap(find.text('Full Body A').last);
+    await _settle(tester);
+    expect(find.textContaining('Gym Full Body'), findsWidgets);
+    expect(find.text('Full Body A'), findsOneWidget);
   });
 }

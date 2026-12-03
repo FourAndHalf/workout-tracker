@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
+import '../../data/models/milestone_token.dart';
+import '../../data/repositories/milestone_token_repository.dart';
 import '../../main.dart';
 import 'library_mindset_quotes.dart';
 
@@ -405,4 +407,14 @@ final dashboardAnalyticsProvider = FutureProvider<DashboardAnalytics>((
     logs: logs,
     now: DateTime.now(),
   );
+});
+
+final milestoneCollectionProvider = FutureProvider<MilestoneCollectionState>((
+  ref,
+) async {
+  // Watching dashboardAnalyticsProvider ensures pull-to-refresh, workout
+  // finishes, and Settings partial clears (clearUserDataSince) all keep
+  // totalWorkouts and nextTarget in sync without editing settings_screen.dart.
+  await ref.watch(dashboardAnalyticsProvider.future);
+  return ref.watch(milestoneTokenRepositoryProvider).loadCollection();
 });
