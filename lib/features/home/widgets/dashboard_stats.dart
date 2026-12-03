@@ -8,9 +8,9 @@ import '../../../core/widgets/day_app_bar.dart';
 import '../../../core/widgets/ledger.dart';
 import '../home_providers.dart';
 
-/// The dashboard below the "Today" hero: a KPI strip, the current week
-/// against the goal, the volume trend, consistency, recent personal records
-/// and the next milestone.
+/// The dashboard below the "Today" hero: a minimal KPI strip (streak and
+/// weekly sessions), consistency, recent personal records, and the next
+/// milestone.
 class DashboardStats extends StatelessWidget {
   final DashboardAnalytics data;
   final DateTime now;
@@ -22,10 +22,6 @@ class DashboardStats extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _KpiStrip(data: data),
-      const SizedBox(height: _gutter),
-      _WeekModule(data: data, today: now.weekday),
-      const SizedBox(height: _gutter),
-      _VolumeModule(data: data),
       const SizedBox(height: _gutter),
       _ConsistencyModule(data: data, now: now),
       const SizedBox(height: _gutter),
@@ -92,55 +88,30 @@ class _KpiStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trend = volumeTrend(data.volumeThisWeek, data.volumeLastWeekToDate);
-    final volumes = data.weeklyVolumes.length > 8
-        ? data.weeklyVolumes.sublist(data.weeklyVolumes.length - 8)
-        : data.weeklyVolumes;
-    final tiles = [
-      _KpiTile(
-        label: 'Streak',
-        value:
-            '${data.currentStreak} ${data.currentStreak == 1 ? 'day' : 'days'}',
-        caption: 'Best ${data.bestStreak}',
-      ),
-      _KpiTile(
-        label: 'Sessions',
-        value: '${data.workoutsThisWeek}/${DashboardAnalytics.weeklyGoal}',
-        caption: 'Weekly goal',
-      ),
-      _KpiTile(
-        label: 'Volume',
-        value: compactKg(data.volumeThisWeek),
-        badge: trend == null ? null : DeltaPill(trend),
-        caption: trend == null ? 'So far this week' : null,
-        sparkline: volumes.any((v) => v > 0) ? volumes : null,
-      ),
-      _KpiTile(
-        label: 'Sets',
-        value: '${data.setsThisWeek}',
-        caption: '${data.minutesThisWeek} min trained',
-      ),
-    ];
     final divider = context.colors.divider;
-    Widget row(Widget a, Widget b) => IntrinsicHeight(
-      child: Row(
-        children: [
-          Expanded(child: a),
-          VerticalDivider(width: 33, thickness: 1, color: divider),
-          Expanded(child: b),
-        ],
-      ),
-    );
-    // A 2 × 2 grid: every figure stays whole on a phone, nothing scrolls
-    // sideways out of view.
     return AppCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Column(
-        children: [
-          row(tiles[0], tiles[1]),
-          Divider(height: 29, color: divider),
-          row(tiles[2], tiles[3]),
-        ],
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _KpiTile(
+                label: 'Streak',
+                value:
+                    '${data.currentStreak} ${data.currentStreak == 1 ? 'day' : 'days'}',
+                caption: 'Best ${data.bestStreak}',
+              ),
+            ),
+            VerticalDivider(width: 33, thickness: 1, color: divider),
+            Expanded(
+              child: _KpiTile(
+                label: 'Sessions',
+                value: '${data.workoutsThisWeek}/${DashboardAnalytics.weeklyGoal}',
+                caption: 'Weekly goal',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -150,15 +121,11 @@ class _KpiTile extends StatelessWidget {
   final String label;
   final String value;
   final String? caption;
-  final Widget? badge;
-  final List<double>? sparkline;
 
   const _KpiTile({
     required this.label,
     required this.value,
     this.caption,
-    this.badge,
-    this.sparkline,
   });
 
   @override
@@ -175,240 +142,12 @@ class _KpiTile extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(value, style: AppText.metricCard),
-              if (sparkline != null) ...[
-                const SizedBox(width: 12),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Sparkline(sparkline!, width: 44, height: 16),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (badge != null)
-            badge!
-          else if (caption != null)
+          Text(value, style: AppText.metricCard),
+          if (caption != null) ...[
+            const SizedBox(height: 6),
             Text(
               caption!,
               style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeekModule extends StatelessWidget {
-  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-  final DashboardAnalytics data;
-  final int today;
-
-  const _WeekModule({required this.data, required this.today});
-
-  String? get _lastWorkoutLine {
-    final name = data.latestWorkoutName;
-    final since = data.daysSinceLastWorkout;
-    if (name == null || since == null) return null;
-    final when = since == 0
-        ? 'today'
-        : since == 1
-        ? 'yesterday'
-        : '$since days ago';
-    return 'Last workout: $name · $when';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    const goal = DashboardAnalytics.weeklyGoal;
-    final met = data.workoutsThisWeek >= goal;
-    final lastLine = _lastWorkoutLine;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('This week', style: textTheme.titleMedium),
-                    const SizedBox(height: 6),
-                    Text(dashboardNudge(data), style: textTheme.bodyMedium),
-                    if (lastLine != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        lastLine,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              GaugeArc(
-                value: data.workoutsThisWeek / goal,
-                size: 84,
-                color: met ? colors.success : null,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${data.workoutsThisWeek}/$goal',
-                      style: AppText.metricCard,
-                    ),
-                    Text(
-                      'goal',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.textSecondary,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var day = 1; day <= 7; day++)
-                _DayDot(
-                  letter: _letters[day - 1],
-                  trained: data.trainedWeekdays.contains(day),
-                  isToday: day == today,
-                  isFuture: day > today,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DayDot extends StatelessWidget {
-  final String letter;
-  final bool trained;
-  final bool isToday;
-  final bool isFuture;
-
-  const _DayDot({
-    required this.letter,
-    required this.trained,
-    required this.isToday,
-    required this.isFuture,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      children: [
-        Text(
-          letter,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isToday ? FontWeight.w600 : FontWeight.w400,
-            color: isToday ? colors.textPrimary : colors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: trained
-                ? colors.primary
-                : isFuture
-                ? Colors.transparent
-                : colors.surface,
-            border: Border.all(
-              // Today is "now", so its ring is the coral accent.
-              color: trained
-                  ? colors.primary
-                  : isToday
-                  ? colors.accent
-                  : colors.border,
-              width: isToday && !trained ? 1.5 : 1,
-            ),
-          ),
-          child: trained
-              ? Icon(LucideIcons600.check, size: 16, color: colors.onPrimary)
-              : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _VolumeModule extends StatelessWidget {
-  final DashboardAnalytics data;
-
-  const _VolumeModule({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final volumes = data.weeklyVolumes;
-    final hasData = volumes.any((v) => v > 0);
-    final trend = volumeTrend(data.volumeThisWeek, data.volumeLastWeekToDate);
-    final axisStyle = textTheme.bodySmall?.copyWith(
-      color: colors.textSecondary,
-      fontSize: 10,
-    );
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            'Training volume',
-            subtitle: 'Weight × reps, last ${volumes.length} weeks',
-            trailing: trend == null ? null : DeltaPill(trend),
-          ),
-          const SizedBox(height: 16),
-          if (!hasData)
-            Text(
-              'Log weighted sets to see your volume trend.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.textSecondary,
-              ),
-            )
-          else ...[
-            ThinBarChart(
-              values: volumes,
-              highlightIndex: volumes.length - 1,
-              callout: compactKg(volumes.last),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  data.weekStarts.isEmpty
-                      ? ''
-                      : shortDateLabel(data.weekStarts.first),
-                  style: axisStyle,
-                ),
-                Text(
-                  'This week',
-                  style: axisStyle?.copyWith(color: colors.textPrimary),
-                ),
-              ],
             ),
           ],
         ],
