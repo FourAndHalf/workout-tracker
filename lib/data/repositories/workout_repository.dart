@@ -13,6 +13,10 @@ class WorkoutRepository {
     required String weekId,
     required String dayId,
     required String dayName,
+    String? programName,
+    String? weekTitle,
+    int? trackVersion,
+    String? daySnapshotJson,
   }) async {
     return await db
         .into(db.workoutSessions)
@@ -23,8 +27,19 @@ class WorkoutRepository {
             dayId: dayId,
             dayName: dayName,
             startedAt: Value(DateTime.now()),
+            programName: Value(programName),
+            weekTitle: Value(weekTitle),
+            trackVersion: Value(trackVersion),
+            daySnapshotJson: Value(daySnapshotJson),
           ),
         );
+  }
+
+  /// Fetch a single workout session by id.
+  Future<WorkoutSession?> getSessionById(int sessionId) async {
+    return (db.select(
+      db.workoutSessions,
+    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
   }
 
   /// Finish an active workout session

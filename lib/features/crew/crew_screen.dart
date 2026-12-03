@@ -8,7 +8,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/accent.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/ledger.dart';
+import '../../core/widgets/plate_token.dart';
 import '../../data/models/crew_model.dart';
+import '../../data/models/milestone_token.dart';
 import '../../data/repositories/workout_repository.dart' show formatDistance;
 import '../../services/crew_service.dart' show friendlyCrewError;
 import '../home/widgets/dashboard_stats.dart' show compactKg;
@@ -428,6 +430,12 @@ class _ActiveCrewView extends StatelessWidget {
       members: state.members,
       activities: state.activities,
       now: DateTime.now(),
+      currentUserId: state.currentUserId,
+      currentUserTotalWorkouts: state.localTotalWorkouts,
+      currentUserMilestones: state.localEarnedMilestones,
+    );
+    final firstUnlockIndex = state.activities.indexWhere(
+      (a) => a.unlockedMilestone != null && isWorkoutMilestone(a.unlockedMilestone!),
     );
     final showBanner = state.pendingSyncCount > 0 || state.isOffline;
 
@@ -502,7 +510,11 @@ class _ActiveCrewView extends StatelessWidget {
                   onCopyCode: () => onCopyCode(group),
                 ),
                 const SizedBox(height: 12),
-                _WeeklyConsistencyCard(standings: standings),
+                _WeeklyConsistencyCard(
+                  standings: standings,
+                  onTapMember: (standing) =>
+                      _showMemberTokensSheet(context, standing),
+                ),
                 const SizedBox(height: 18),
                 ModuleHeader(
                   'Recent activity',
@@ -521,12 +533,14 @@ class _ActiveCrewView extends StatelessWidget {
                     ),
                   )
                 else
-                  for (final activity in state.activities) ...[
+                  for (var i = 0; i < state.activities.length; i++) ...[
                     _ActivityCard(
-                      activity: activity,
+                      activity: state.activities[i],
                       currentUserId: state.currentUserId,
                       pendingReactionKeys: state.pendingReactionKeys,
-                      onReact: (emoji) => onReact(activity.id, emoji),
+                      highlightUnlockBadge: i == firstUnlockIndex,
+                      onReact: (emoji) =>
+                          onReact(state.activities[i].id, emoji),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -535,6 +549,18 @@ class _ActiveCrewView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showMemberTokensSheet(
+    BuildContext context,
+    WeeklyCrewStanding standing,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _MemberTokensSheet(standing: standing),
     );
   }
 }
@@ -777,8 +803,12 @@ class _CrewHeaderCard extends StatelessWidget {
 
 class _WeeklyConsistencyCard extends StatelessWidget {
   final List<WeeklyCrewStanding> standings;
+  final ValueChanged<WeeklyCrewStanding>? onTapMember;
 
-  const _WeeklyConsistencyCard({required this.standings});
+  const _WeeklyConsistencyCard({
+    required this.standings,
+    this.onTapMember,
+  });
 
   static const _dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -802,24 +832,66 @@ class _WeeklyConsistencyCard extends StatelessWidget {
               const SizedBox(height: 14),
               for (var i = 0; i < standings.length; i++) ...[
                 if (i > 0) Divider(height: 20, color: colors.divider),
-                if (compact)
-                  _buildCompactMemberRow(
-                    standings[i],
-                    todayWeekday,
-                    colors,
-                    textTheme,
-                  )
-                else
-                  _buildWideMemberRow(
-                    standings[i],
-                    todayWeekday,
-                    colors,
-                    textTheme,
-                  ),
+                _buildTappableMemberRow(
+                  standing: standings[i],
+                  compact: compact,
+                  todayWeekday: todayWeekday,
+                  colors: colors,
+                  textTheme: textTheme,
+                ),
               ],
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildTappableMemberRow({
+    required WeeklyCrewStanding standing,
+    required bool compact,
+    required int todayWeekday,
+    required AppColors colors,
+    required TextTheme textTheme,
+  }) {
+    final highest = standing.highestMilestone;
+    final highestSpec = highest != null && isWorkoutMilestone(highest)
+        ? specForMilestone(highest)
+        : null;
+    final semanticsLabel = highestSpec != null
+        ? '${standing.member.displayName}, ${standing.earnedMilestones.length} milestone tokens, highest ${highestSpec.title}'
+        : standing.member.displayName;
+
+    final row = compact
+        ? _buildCompactMemberRow(
+            standing,
+            todayWeekday,
+            colors,
+            textTheme,
+            highestSpec,
+          )
+        : _buildWideMemberRow(
+            standing,
+            todayWeekday,
+            colors,
+            textTheme,
+            highestSpec,
+          );
+
+    return Semantics(
+      button: onTapMember != null,
+      label: semanticsLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('crew-member-row-${standing.member.userId}'),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onTapMember == null ? null : () => onTapMember!(standing),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: row,
+          ),
+        ),
       ),
     );
   }
@@ -829,6 +901,7 @@ class _WeeklyConsistencyCard extends StatelessWidget {
     int todayWeekday,
     AppColors colors,
     TextTheme textTheme,
+    MilestoneTokenSpec? highestSpec,
   ) {
     return Row(
       children: [
@@ -844,11 +917,29 @@ class _WeeklyConsistencyCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.titleSmall,
               ),
-              if (standing.latestStreak > 0)
-                Text(
-                  '${standing.latestStreak}d streak',
-                  style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
+              if (standing.latestStreak > 0 || highestSpec != null) ...[
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (standing.latestStreak > 0)
+                      Text(
+                        '${standing.latestStreak}d streak',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    if (highestSpec != null)
+                      PlateTokenPill(
+                        spec: highestSpec,
+                        height: 22,
+                        useChampagneAccent: false,
+                      ),
+                  ],
                 ),
+              ],
             ],
           ),
         ),
@@ -874,6 +965,7 @@ class _WeeklyConsistencyCard extends StatelessWidget {
     int todayWeekday,
     AppColors colors,
     TextTheme textTheme,
+    MilestoneTokenSpec? highestSpec,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -902,6 +994,15 @@ class _WeeklyConsistencyCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (highestSpec != null) ...[
+              const SizedBox(width: 6),
+              PlateTokenPill(
+                spec: highestSpec,
+                height: 22,
+                useChampagneAccent: false,
+              ),
+            ],
+            const SizedBox(width: 6),
             SizedBox(
               width: 24,
               child: Text(
@@ -921,6 +1022,136 @@ class _WeeklyConsistencyCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MemberTokensSheet extends StatelessWidget {
+  final WeeklyCrewStanding standing;
+
+  const _MemberTokensSheet({required this.standing});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final specs = [
+      for (final count in standing.earnedMilestones)
+        if (isWorkoutMilestone(count)) specForMilestone(count),
+    ];
+    final plateWord = specs.length == 1 ? 'plate' : 'plates';
+    final subtitle = standing.totalWorkouts > 0
+        ? '${standing.totalWorkouts} workouts · ${specs.length} foundry $plateWord'
+        : '${specs.length} foundry $plateWord';
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  _MemberAvatar(initials: standing.member.initials),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          standing.member.displayName,
+                          style: textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (specs.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Text(
+                    'No milestone plates unlocked yet. Finish 1 workout to mint Collar Pin.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 420 ? 3 : 2;
+                    final tileWidth =
+                        (constraints.maxWidth - (columns - 1) * 10) / columns;
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final spec in specs.reversed)
+                          SizedBox(
+                            width: tileWidth,
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
+                                border: Border.all(color: colors.border),
+                              ),
+                              child: Column(
+                                children: [
+                                  PlateTokenGraphic(
+                                    spec: spec,
+                                    size: 56,
+                                    unlocked: true,
+                                    useChampagneAccent: false,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    spec.title,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${spec.milestoneCount} ${spec.milestoneCount == 1 ? 'workout' : 'workouts'}',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1017,12 +1248,14 @@ class _ActivityCard extends StatelessWidget {
   final CrewActivity activity;
   final String? currentUserId;
   final Set<String> pendingReactionKeys;
+  final bool highlightUnlockBadge;
   final ValueChanged<String> onReact;
 
   const _ActivityCard({
     required this.activity,
     required this.currentUserId,
     required this.pendingReactionKeys,
+    this.highlightUnlockBadge = false,
     required this.onReact,
   });
 
@@ -1059,6 +1292,11 @@ class _ActivityCard extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final metrics = _metrics();
+    final unlockedCount = activity.unlockedMilestone;
+    final unlockedSpec =
+        unlockedCount != null && isWorkoutMilestone(unlockedCount)
+        ? specForMilestone(unlockedCount)
+        : null;
 
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -1095,6 +1333,23 @@ class _ActivityCard extends StatelessWidget {
             Text(
               metrics.join(' · '),
               style: AppText.metricTable.copyWith(color: colors.textSecondary),
+            ),
+          ],
+          if (unlockedSpec != null) ...[
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: StatusBadge(
+                'Unlocked · ${unlockedSpec.stampLabel} ${unlockedSpec.title}',
+                icon: LucideIcons600.award,
+                foreground: highlightUnlockBadge
+                    ? colors.tertiary
+                    : colors.textSecondary,
+                background: highlightUnlockBadge
+                    ? colors.tertiaryContainer
+                    : colors.surface,
+              ),
             ),
           ],
           if (activity.topLiftSummary != null) ...[

@@ -110,9 +110,26 @@ class _SessionBody extends StatelessWidget {
       ('Volume', volume > 0 ? compactKg(volume) : '—'),
     ];
 
+    final trackContext = [
+      if (session.programName != null && session.programName!.trim().isNotEmpty)
+        session.programName!.trim(),
+      if (session.weekTitle != null && session.weekTitle!.trim().isNotEmpty)
+        session.weekTitle!.trim(),
+      if (session.trackVersion != null) 'v${session.trackVersion}',
+    ];
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
+        if (trackContext.isNotEmpty) ...[
+          Text(
+            trackContext.join(' · '),
+            style: textTheme.labelMedium?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
         Text(session.dayName, style: textTheme.headlineSmall),
         const SizedBox(height: 2),
         Text(

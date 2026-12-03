@@ -56,7 +56,10 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     workoutRepo = WorkoutRepository(db);
     container = ProviderContainer(
-      overrides: [workoutRepositoryProvider.overrideWithValue(workoutRepo)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        workoutRepositoryProvider.overrideWithValue(workoutRepo),
+      ],
     );
     notifier = container.read(activeWorkoutProvider('w1-arms').notifier);
     notifier.initDay(mockDay);

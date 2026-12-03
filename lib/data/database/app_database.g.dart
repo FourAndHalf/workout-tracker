@@ -60,6 +60,126 @@ class $ProgramsTable extends Programs with TableInfo<$ProgramsTable, Program> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('bundled'),
+  );
+  static const VerificationMeta _trackKindMeta = const VerificationMeta(
+    'trackKind',
+  );
+  @override
+  late final GeneratedColumn<String> trackKind = GeneratedColumn<String>(
+    'track_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('program'),
+  );
+  static const VerificationMeta _isRepeatingSplitMeta = const VerificationMeta(
+    'isRepeatingSplit',
+  );
+  @override
+  late final GeneratedColumn<bool> isRepeatingSplit = GeneratedColumn<bool>(
+    'is_repeating_split',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_repeating_split" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isEnrolledMeta = const VerificationMeta(
+    'isEnrolled',
+  );
+  @override
+  late final GeneratedColumn<bool> isEnrolled = GeneratedColumn<bool>(
+    'is_enrolled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_enrolled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _localVersionMeta = const VerificationMeta(
+    'localVersion',
+  );
+  @override
+  late final GeneratedColumn<int> localVersion = GeneratedColumn<int>(
+    'local_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _sourceTrackIdMeta = const VerificationMeta(
+    'sourceTrackId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceTrackId = GeneratedColumn<String>(
+    'source_track_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _marketplaceTrackIdMeta =
+      const VerificationMeta('marketplaceTrackId');
+  @override
+  late final GeneratedColumn<String> marketplaceTrackId =
+      GeneratedColumn<String>(
+        'marketplace_track_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _marketplaceVersionMeta =
+      const VerificationMeta('marketplaceVersion');
+  @override
+  late final GeneratedColumn<int> marketplaceVersion = GeneratedColumn<int>(
+    'marketplace_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _authorUserIdMeta = const VerificationMeta(
+    'authorUserId',
+  );
+  @override
+  late final GeneratedColumn<String> authorUserId = GeneratedColumn<String>(
+    'author_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -67,6 +187,16 @@ class $ProgramsTable extends Programs with TableInfo<$ProgramsTable, Program> {
     sourceNote,
     jsonData,
     createdAt,
+    sourceType,
+    trackKind,
+    isRepeatingSplit,
+    isEnrolled,
+    localVersion,
+    sourceTrackId,
+    marketplaceTrackId,
+    marketplaceVersion,
+    authorUserId,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -113,6 +243,84 @@ class $ProgramsTable extends Programs with TableInfo<$ProgramsTable, Program> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    }
+    if (data.containsKey('track_kind')) {
+      context.handle(
+        _trackKindMeta,
+        trackKind.isAcceptableOrUnknown(data['track_kind']!, _trackKindMeta),
+      );
+    }
+    if (data.containsKey('is_repeating_split')) {
+      context.handle(
+        _isRepeatingSplitMeta,
+        isRepeatingSplit.isAcceptableOrUnknown(
+          data['is_repeating_split']!,
+          _isRepeatingSplitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_enrolled')) {
+      context.handle(
+        _isEnrolledMeta,
+        isEnrolled.isAcceptableOrUnknown(data['is_enrolled']!, _isEnrolledMeta),
+      );
+    }
+    if (data.containsKey('local_version')) {
+      context.handle(
+        _localVersionMeta,
+        localVersion.isAcceptableOrUnknown(
+          data['local_version']!,
+          _localVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_track_id')) {
+      context.handle(
+        _sourceTrackIdMeta,
+        sourceTrackId.isAcceptableOrUnknown(
+          data['source_track_id']!,
+          _sourceTrackIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('marketplace_track_id')) {
+      context.handle(
+        _marketplaceTrackIdMeta,
+        marketplaceTrackId.isAcceptableOrUnknown(
+          data['marketplace_track_id']!,
+          _marketplaceTrackIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('marketplace_version')) {
+      context.handle(
+        _marketplaceVersionMeta,
+        marketplaceVersion.isAcceptableOrUnknown(
+          data['marketplace_version']!,
+          _marketplaceVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('author_user_id')) {
+      context.handle(
+        _authorUserIdMeta,
+        authorUserId.isAcceptableOrUnknown(
+          data['author_user_id']!,
+          _authorUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -142,6 +350,46 @@ class $ProgramsTable extends Programs with TableInfo<$ProgramsTable, Program> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
+      trackKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_kind'],
+      )!,
+      isRepeatingSplit: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_repeating_split'],
+      )!,
+      isEnrolled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_enrolled'],
+      )!,
+      localVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_version'],
+      )!,
+      sourceTrackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_track_id'],
+      ),
+      marketplaceTrackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}marketplace_track_id'],
+      ),
+      marketplaceVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}marketplace_version'],
+      ),
+      authorUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_user_id'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
     );
   }
 
@@ -157,12 +405,32 @@ class Program extends DataClass implements Insertable<Program> {
   final String? sourceNote;
   final String jsonData;
   final DateTime createdAt;
+  final String sourceType;
+  final String trackKind;
+  final bool isRepeatingSplit;
+  final bool isEnrolled;
+  final int localVersion;
+  final String? sourceTrackId;
+  final String? marketplaceTrackId;
+  final int? marketplaceVersion;
+  final String? authorUserId;
+  final DateTime? updatedAt;
   const Program({
     required this.id,
     required this.name,
     this.sourceNote,
     required this.jsonData,
     required this.createdAt,
+    required this.sourceType,
+    required this.trackKind,
+    required this.isRepeatingSplit,
+    required this.isEnrolled,
+    required this.localVersion,
+    this.sourceTrackId,
+    this.marketplaceTrackId,
+    this.marketplaceVersion,
+    this.authorUserId,
+    this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -174,6 +442,26 @@ class Program extends DataClass implements Insertable<Program> {
     }
     map['json_data'] = Variable<String>(jsonData);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['source_type'] = Variable<String>(sourceType);
+    map['track_kind'] = Variable<String>(trackKind);
+    map['is_repeating_split'] = Variable<bool>(isRepeatingSplit);
+    map['is_enrolled'] = Variable<bool>(isEnrolled);
+    map['local_version'] = Variable<int>(localVersion);
+    if (!nullToAbsent || sourceTrackId != null) {
+      map['source_track_id'] = Variable<String>(sourceTrackId);
+    }
+    if (!nullToAbsent || marketplaceTrackId != null) {
+      map['marketplace_track_id'] = Variable<String>(marketplaceTrackId);
+    }
+    if (!nullToAbsent || marketplaceVersion != null) {
+      map['marketplace_version'] = Variable<int>(marketplaceVersion);
+    }
+    if (!nullToAbsent || authorUserId != null) {
+      map['author_user_id'] = Variable<String>(authorUserId);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     return map;
   }
 
@@ -186,6 +474,26 @@ class Program extends DataClass implements Insertable<Program> {
           : Value(sourceNote),
       jsonData: Value(jsonData),
       createdAt: Value(createdAt),
+      sourceType: Value(sourceType),
+      trackKind: Value(trackKind),
+      isRepeatingSplit: Value(isRepeatingSplit),
+      isEnrolled: Value(isEnrolled),
+      localVersion: Value(localVersion),
+      sourceTrackId: sourceTrackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceTrackId),
+      marketplaceTrackId: marketplaceTrackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(marketplaceTrackId),
+      marketplaceVersion: marketplaceVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(marketplaceVersion),
+      authorUserId: authorUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorUserId),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -200,6 +508,18 @@ class Program extends DataClass implements Insertable<Program> {
       sourceNote: serializer.fromJson<String?>(json['sourceNote']),
       jsonData: serializer.fromJson<String>(json['jsonData']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      trackKind: serializer.fromJson<String>(json['trackKind']),
+      isRepeatingSplit: serializer.fromJson<bool>(json['isRepeatingSplit']),
+      isEnrolled: serializer.fromJson<bool>(json['isEnrolled']),
+      localVersion: serializer.fromJson<int>(json['localVersion']),
+      sourceTrackId: serializer.fromJson<String?>(json['sourceTrackId']),
+      marketplaceTrackId: serializer.fromJson<String?>(
+        json['marketplaceTrackId'],
+      ),
+      marketplaceVersion: serializer.fromJson<int?>(json['marketplaceVersion']),
+      authorUserId: serializer.fromJson<String?>(json['authorUserId']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -211,6 +531,16 @@ class Program extends DataClass implements Insertable<Program> {
       'sourceNote': serializer.toJson<String?>(sourceNote),
       'jsonData': serializer.toJson<String>(jsonData),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'trackKind': serializer.toJson<String>(trackKind),
+      'isRepeatingSplit': serializer.toJson<bool>(isRepeatingSplit),
+      'isEnrolled': serializer.toJson<bool>(isEnrolled),
+      'localVersion': serializer.toJson<int>(localVersion),
+      'sourceTrackId': serializer.toJson<String?>(sourceTrackId),
+      'marketplaceTrackId': serializer.toJson<String?>(marketplaceTrackId),
+      'marketplaceVersion': serializer.toJson<int?>(marketplaceVersion),
+      'authorUserId': serializer.toJson<String?>(authorUserId),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -220,12 +550,38 @@ class Program extends DataClass implements Insertable<Program> {
     Value<String?> sourceNote = const Value.absent(),
     String? jsonData,
     DateTime? createdAt,
+    String? sourceType,
+    String? trackKind,
+    bool? isRepeatingSplit,
+    bool? isEnrolled,
+    int? localVersion,
+    Value<String?> sourceTrackId = const Value.absent(),
+    Value<String?> marketplaceTrackId = const Value.absent(),
+    Value<int?> marketplaceVersion = const Value.absent(),
+    Value<String?> authorUserId = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
   }) => Program(
     id: id ?? this.id,
     name: name ?? this.name,
     sourceNote: sourceNote.present ? sourceNote.value : this.sourceNote,
     jsonData: jsonData ?? this.jsonData,
     createdAt: createdAt ?? this.createdAt,
+    sourceType: sourceType ?? this.sourceType,
+    trackKind: trackKind ?? this.trackKind,
+    isRepeatingSplit: isRepeatingSplit ?? this.isRepeatingSplit,
+    isEnrolled: isEnrolled ?? this.isEnrolled,
+    localVersion: localVersion ?? this.localVersion,
+    sourceTrackId: sourceTrackId.present
+        ? sourceTrackId.value
+        : this.sourceTrackId,
+    marketplaceTrackId: marketplaceTrackId.present
+        ? marketplaceTrackId.value
+        : this.marketplaceTrackId,
+    marketplaceVersion: marketplaceVersion.present
+        ? marketplaceVersion.value
+        : this.marketplaceVersion,
+    authorUserId: authorUserId.present ? authorUserId.value : this.authorUserId,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
   Program copyWithCompanion(ProgramsCompanion data) {
     return Program(
@@ -236,6 +592,32 @@ class Program extends DataClass implements Insertable<Program> {
           : this.sourceNote,
       jsonData: data.jsonData.present ? data.jsonData.value : this.jsonData,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
+      trackKind: data.trackKind.present ? data.trackKind.value : this.trackKind,
+      isRepeatingSplit: data.isRepeatingSplit.present
+          ? data.isRepeatingSplit.value
+          : this.isRepeatingSplit,
+      isEnrolled: data.isEnrolled.present
+          ? data.isEnrolled.value
+          : this.isEnrolled,
+      localVersion: data.localVersion.present
+          ? data.localVersion.value
+          : this.localVersion,
+      sourceTrackId: data.sourceTrackId.present
+          ? data.sourceTrackId.value
+          : this.sourceTrackId,
+      marketplaceTrackId: data.marketplaceTrackId.present
+          ? data.marketplaceTrackId.value
+          : this.marketplaceTrackId,
+      marketplaceVersion: data.marketplaceVersion.present
+          ? data.marketplaceVersion.value
+          : this.marketplaceVersion,
+      authorUserId: data.authorUserId.present
+          ? data.authorUserId.value
+          : this.authorUserId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -246,13 +628,39 @@ class Program extends DataClass implements Insertable<Program> {
           ..write('name: $name, ')
           ..write('sourceNote: $sourceNote, ')
           ..write('jsonData: $jsonData, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('trackKind: $trackKind, ')
+          ..write('isRepeatingSplit: $isRepeatingSplit, ')
+          ..write('isEnrolled: $isEnrolled, ')
+          ..write('localVersion: $localVersion, ')
+          ..write('sourceTrackId: $sourceTrackId, ')
+          ..write('marketplaceTrackId: $marketplaceTrackId, ')
+          ..write('marketplaceVersion: $marketplaceVersion, ')
+          ..write('authorUserId: $authorUserId, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, sourceNote, jsonData, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    sourceNote,
+    jsonData,
+    createdAt,
+    sourceType,
+    trackKind,
+    isRepeatingSplit,
+    isEnrolled,
+    localVersion,
+    sourceTrackId,
+    marketplaceTrackId,
+    marketplaceVersion,
+    authorUserId,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -261,7 +669,17 @@ class Program extends DataClass implements Insertable<Program> {
           other.name == this.name &&
           other.sourceNote == this.sourceNote &&
           other.jsonData == this.jsonData &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.sourceType == this.sourceType &&
+          other.trackKind == this.trackKind &&
+          other.isRepeatingSplit == this.isRepeatingSplit &&
+          other.isEnrolled == this.isEnrolled &&
+          other.localVersion == this.localVersion &&
+          other.sourceTrackId == this.sourceTrackId &&
+          other.marketplaceTrackId == this.marketplaceTrackId &&
+          other.marketplaceVersion == this.marketplaceVersion &&
+          other.authorUserId == this.authorUserId &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ProgramsCompanion extends UpdateCompanion<Program> {
@@ -270,6 +688,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
   final Value<String?> sourceNote;
   final Value<String> jsonData;
   final Value<DateTime> createdAt;
+  final Value<String> sourceType;
+  final Value<String> trackKind;
+  final Value<bool> isRepeatingSplit;
+  final Value<bool> isEnrolled;
+  final Value<int> localVersion;
+  final Value<String?> sourceTrackId;
+  final Value<String?> marketplaceTrackId;
+  final Value<int?> marketplaceVersion;
+  final Value<String?> authorUserId;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const ProgramsCompanion({
     this.id = const Value.absent(),
@@ -277,6 +705,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
     this.sourceNote = const Value.absent(),
     this.jsonData = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.trackKind = const Value.absent(),
+    this.isRepeatingSplit = const Value.absent(),
+    this.isEnrolled = const Value.absent(),
+    this.localVersion = const Value.absent(),
+    this.sourceTrackId = const Value.absent(),
+    this.marketplaceTrackId = const Value.absent(),
+    this.marketplaceVersion = const Value.absent(),
+    this.authorUserId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProgramsCompanion.insert({
@@ -285,6 +723,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
     this.sourceNote = const Value.absent(),
     required String jsonData,
     this.createdAt = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.trackKind = const Value.absent(),
+    this.isRepeatingSplit = const Value.absent(),
+    this.isEnrolled = const Value.absent(),
+    this.localVersion = const Value.absent(),
+    this.sourceTrackId = const Value.absent(),
+    this.marketplaceTrackId = const Value.absent(),
+    this.marketplaceVersion = const Value.absent(),
+    this.authorUserId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -295,6 +743,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
     Expression<String>? sourceNote,
     Expression<String>? jsonData,
     Expression<DateTime>? createdAt,
+    Expression<String>? sourceType,
+    Expression<String>? trackKind,
+    Expression<bool>? isRepeatingSplit,
+    Expression<bool>? isEnrolled,
+    Expression<int>? localVersion,
+    Expression<String>? sourceTrackId,
+    Expression<String>? marketplaceTrackId,
+    Expression<int>? marketplaceVersion,
+    Expression<String>? authorUserId,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -303,6 +761,17 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
       if (sourceNote != null) 'source_note': sourceNote,
       if (jsonData != null) 'json_data': jsonData,
       if (createdAt != null) 'created_at': createdAt,
+      if (sourceType != null) 'source_type': sourceType,
+      if (trackKind != null) 'track_kind': trackKind,
+      if (isRepeatingSplit != null) 'is_repeating_split': isRepeatingSplit,
+      if (isEnrolled != null) 'is_enrolled': isEnrolled,
+      if (localVersion != null) 'local_version': localVersion,
+      if (sourceTrackId != null) 'source_track_id': sourceTrackId,
+      if (marketplaceTrackId != null)
+        'marketplace_track_id': marketplaceTrackId,
+      if (marketplaceVersion != null) 'marketplace_version': marketplaceVersion,
+      if (authorUserId != null) 'author_user_id': authorUserId,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -313,6 +782,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
     Value<String?>? sourceNote,
     Value<String>? jsonData,
     Value<DateTime>? createdAt,
+    Value<String>? sourceType,
+    Value<String>? trackKind,
+    Value<bool>? isRepeatingSplit,
+    Value<bool>? isEnrolled,
+    Value<int>? localVersion,
+    Value<String?>? sourceTrackId,
+    Value<String?>? marketplaceTrackId,
+    Value<int?>? marketplaceVersion,
+    Value<String?>? authorUserId,
+    Value<DateTime?>? updatedAt,
     Value<int>? rowid,
   }) {
     return ProgramsCompanion(
@@ -321,6 +800,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
       sourceNote: sourceNote ?? this.sourceNote,
       jsonData: jsonData ?? this.jsonData,
       createdAt: createdAt ?? this.createdAt,
+      sourceType: sourceType ?? this.sourceType,
+      trackKind: trackKind ?? this.trackKind,
+      isRepeatingSplit: isRepeatingSplit ?? this.isRepeatingSplit,
+      isEnrolled: isEnrolled ?? this.isEnrolled,
+      localVersion: localVersion ?? this.localVersion,
+      sourceTrackId: sourceTrackId ?? this.sourceTrackId,
+      marketplaceTrackId: marketplaceTrackId ?? this.marketplaceTrackId,
+      marketplaceVersion: marketplaceVersion ?? this.marketplaceVersion,
+      authorUserId: authorUserId ?? this.authorUserId,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -343,6 +832,36 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (trackKind.present) {
+      map['track_kind'] = Variable<String>(trackKind.value);
+    }
+    if (isRepeatingSplit.present) {
+      map['is_repeating_split'] = Variable<bool>(isRepeatingSplit.value);
+    }
+    if (isEnrolled.present) {
+      map['is_enrolled'] = Variable<bool>(isEnrolled.value);
+    }
+    if (localVersion.present) {
+      map['local_version'] = Variable<int>(localVersion.value);
+    }
+    if (sourceTrackId.present) {
+      map['source_track_id'] = Variable<String>(sourceTrackId.value);
+    }
+    if (marketplaceTrackId.present) {
+      map['marketplace_track_id'] = Variable<String>(marketplaceTrackId.value);
+    }
+    if (marketplaceVersion.present) {
+      map['marketplace_version'] = Variable<int>(marketplaceVersion.value);
+    }
+    if (authorUserId.present) {
+      map['author_user_id'] = Variable<String>(authorUserId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -357,6 +876,16 @@ class ProgramsCompanion extends UpdateCompanion<Program> {
           ..write('sourceNote: $sourceNote, ')
           ..write('jsonData: $jsonData, ')
           ..write('createdAt: $createdAt, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('trackKind: $trackKind, ')
+          ..write('isRepeatingSplit: $isRepeatingSplit, ')
+          ..write('isEnrolled: $isEnrolled, ')
+          ..write('localVersion: $localVersion, ')
+          ..write('sourceTrackId: $sourceTrackId, ')
+          ..write('marketplaceTrackId: $marketplaceTrackId, ')
+          ..write('marketplaceVersion: $marketplaceVersion, ')
+          ..write('authorUserId: $authorUserId, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -454,6 +983,50 @@ class $WorkoutSessionsTable extends WorkoutSessions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _programNameMeta = const VerificationMeta(
+    'programName',
+  );
+  @override
+  late final GeneratedColumn<String> programName = GeneratedColumn<String>(
+    'program_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _weekTitleMeta = const VerificationMeta(
+    'weekTitle',
+  );
+  @override
+  late final GeneratedColumn<String> weekTitle = GeneratedColumn<String>(
+    'week_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trackVersionMeta = const VerificationMeta(
+    'trackVersion',
+  );
+  @override
+  late final GeneratedColumn<int> trackVersion = GeneratedColumn<int>(
+    'track_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _daySnapshotJsonMeta = const VerificationMeta(
+    'daySnapshotJson',
+  );
+  @override
+  late final GeneratedColumn<String> daySnapshotJson = GeneratedColumn<String>(
+    'day_snapshot_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -464,6 +1037,10 @@ class $WorkoutSessionsTable extends WorkoutSessions
     startedAt,
     finishedAt,
     notes,
+    programName,
+    weekTitle,
+    trackVersion,
+    daySnapshotJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -530,6 +1107,39 @@ class $WorkoutSessionsTable extends WorkoutSessions
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('program_name')) {
+      context.handle(
+        _programNameMeta,
+        programName.isAcceptableOrUnknown(
+          data['program_name']!,
+          _programNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('week_title')) {
+      context.handle(
+        _weekTitleMeta,
+        weekTitle.isAcceptableOrUnknown(data['week_title']!, _weekTitleMeta),
+      );
+    }
+    if (data.containsKey('track_version')) {
+      context.handle(
+        _trackVersionMeta,
+        trackVersion.isAcceptableOrUnknown(
+          data['track_version']!,
+          _trackVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('day_snapshot_json')) {
+      context.handle(
+        _daySnapshotJsonMeta,
+        daySnapshotJson.isAcceptableOrUnknown(
+          data['day_snapshot_json']!,
+          _daySnapshotJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -571,6 +1181,22 @@ class $WorkoutSessionsTable extends WorkoutSessions
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      programName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}program_name'],
+      ),
+      weekTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}week_title'],
+      ),
+      trackVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}track_version'],
+      ),
+      daySnapshotJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_snapshot_json'],
+      ),
     );
   }
 
@@ -589,6 +1215,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
   final DateTime startedAt;
   final DateTime? finishedAt;
   final String? notes;
+  final String? programName;
+  final String? weekTitle;
+  final int? trackVersion;
+  final String? daySnapshotJson;
   const WorkoutSession({
     required this.id,
     required this.programId,
@@ -598,6 +1228,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
     required this.startedAt,
     this.finishedAt,
     this.notes,
+    this.programName,
+    this.weekTitle,
+    this.trackVersion,
+    this.daySnapshotJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -613,6 +1247,18 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || programName != null) {
+      map['program_name'] = Variable<String>(programName);
+    }
+    if (!nullToAbsent || weekTitle != null) {
+      map['week_title'] = Variable<String>(weekTitle);
+    }
+    if (!nullToAbsent || trackVersion != null) {
+      map['track_version'] = Variable<int>(trackVersion);
+    }
+    if (!nullToAbsent || daySnapshotJson != null) {
+      map['day_snapshot_json'] = Variable<String>(daySnapshotJson);
     }
     return map;
   }
@@ -631,6 +1277,18 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      programName: programName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(programName),
+      weekTitle: weekTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(weekTitle),
+      trackVersion: trackVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackVersion),
+      daySnapshotJson: daySnapshotJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(daySnapshotJson),
     );
   }
 
@@ -648,6 +1306,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
       notes: serializer.fromJson<String?>(json['notes']),
+      programName: serializer.fromJson<String?>(json['programName']),
+      weekTitle: serializer.fromJson<String?>(json['weekTitle']),
+      trackVersion: serializer.fromJson<int?>(json['trackVersion']),
+      daySnapshotJson: serializer.fromJson<String?>(json['daySnapshotJson']),
     );
   }
   @override
@@ -662,6 +1324,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
       'notes': serializer.toJson<String?>(notes),
+      'programName': serializer.toJson<String?>(programName),
+      'weekTitle': serializer.toJson<String?>(weekTitle),
+      'trackVersion': serializer.toJson<int?>(trackVersion),
+      'daySnapshotJson': serializer.toJson<String?>(daySnapshotJson),
     };
   }
 
@@ -674,6 +1340,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
     DateTime? startedAt,
     Value<DateTime?> finishedAt = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> programName = const Value.absent(),
+    Value<String?> weekTitle = const Value.absent(),
+    Value<int?> trackVersion = const Value.absent(),
+    Value<String?> daySnapshotJson = const Value.absent(),
   }) => WorkoutSession(
     id: id ?? this.id,
     programId: programId ?? this.programId,
@@ -683,6 +1353,12 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
     startedAt: startedAt ?? this.startedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
     notes: notes.present ? notes.value : this.notes,
+    programName: programName.present ? programName.value : this.programName,
+    weekTitle: weekTitle.present ? weekTitle.value : this.weekTitle,
+    trackVersion: trackVersion.present ? trackVersion.value : this.trackVersion,
+    daySnapshotJson: daySnapshotJson.present
+        ? daySnapshotJson.value
+        : this.daySnapshotJson,
   );
   WorkoutSession copyWithCompanion(WorkoutSessionsCompanion data) {
     return WorkoutSession(
@@ -696,6 +1372,16 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
           ? data.finishedAt.value
           : this.finishedAt,
       notes: data.notes.present ? data.notes.value : this.notes,
+      programName: data.programName.present
+          ? data.programName.value
+          : this.programName,
+      weekTitle: data.weekTitle.present ? data.weekTitle.value : this.weekTitle,
+      trackVersion: data.trackVersion.present
+          ? data.trackVersion.value
+          : this.trackVersion,
+      daySnapshotJson: data.daySnapshotJson.present
+          ? data.daySnapshotJson.value
+          : this.daySnapshotJson,
     );
   }
 
@@ -709,7 +1395,11 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
           ..write('dayName: $dayName, ')
           ..write('startedAt: $startedAt, ')
           ..write('finishedAt: $finishedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('programName: $programName, ')
+          ..write('weekTitle: $weekTitle, ')
+          ..write('trackVersion: $trackVersion, ')
+          ..write('daySnapshotJson: $daySnapshotJson')
           ..write(')'))
         .toString();
   }
@@ -724,6 +1414,10 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
     startedAt,
     finishedAt,
     notes,
+    programName,
+    weekTitle,
+    trackVersion,
+    daySnapshotJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -736,7 +1430,11 @@ class WorkoutSession extends DataClass implements Insertable<WorkoutSession> {
           other.dayName == this.dayName &&
           other.startedAt == this.startedAt &&
           other.finishedAt == this.finishedAt &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.programName == this.programName &&
+          other.weekTitle == this.weekTitle &&
+          other.trackVersion == this.trackVersion &&
+          other.daySnapshotJson == this.daySnapshotJson);
 }
 
 class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
@@ -748,6 +1446,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
   final Value<DateTime> startedAt;
   final Value<DateTime?> finishedAt;
   final Value<String?> notes;
+  final Value<String?> programName;
+  final Value<String?> weekTitle;
+  final Value<int?> trackVersion;
+  final Value<String?> daySnapshotJson;
   const WorkoutSessionsCompanion({
     this.id = const Value.absent(),
     this.programId = const Value.absent(),
@@ -757,6 +1459,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.programName = const Value.absent(),
+    this.weekTitle = const Value.absent(),
+    this.trackVersion = const Value.absent(),
+    this.daySnapshotJson = const Value.absent(),
   });
   WorkoutSessionsCompanion.insert({
     this.id = const Value.absent(),
@@ -767,6 +1473,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.programName = const Value.absent(),
+    this.weekTitle = const Value.absent(),
+    this.trackVersion = const Value.absent(),
+    this.daySnapshotJson = const Value.absent(),
   }) : programId = Value(programId),
        weekId = Value(weekId),
        dayId = Value(dayId),
@@ -780,6 +1490,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
     Expression<DateTime>? startedAt,
     Expression<DateTime>? finishedAt,
     Expression<String>? notes,
+    Expression<String>? programName,
+    Expression<String>? weekTitle,
+    Expression<int>? trackVersion,
+    Expression<String>? daySnapshotJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -790,6 +1504,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
       if (startedAt != null) 'started_at': startedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
       if (notes != null) 'notes': notes,
+      if (programName != null) 'program_name': programName,
+      if (weekTitle != null) 'week_title': weekTitle,
+      if (trackVersion != null) 'track_version': trackVersion,
+      if (daySnapshotJson != null) 'day_snapshot_json': daySnapshotJson,
     });
   }
 
@@ -802,6 +1520,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
     Value<DateTime>? startedAt,
     Value<DateTime?>? finishedAt,
     Value<String?>? notes,
+    Value<String?>? programName,
+    Value<String?>? weekTitle,
+    Value<int?>? trackVersion,
+    Value<String?>? daySnapshotJson,
   }) {
     return WorkoutSessionsCompanion(
       id: id ?? this.id,
@@ -812,6 +1534,10 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
       startedAt: startedAt ?? this.startedAt,
       finishedAt: finishedAt ?? this.finishedAt,
       notes: notes ?? this.notes,
+      programName: programName ?? this.programName,
+      weekTitle: weekTitle ?? this.weekTitle,
+      trackVersion: trackVersion ?? this.trackVersion,
+      daySnapshotJson: daySnapshotJson ?? this.daySnapshotJson,
     );
   }
 
@@ -842,6 +1568,18 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (programName.present) {
+      map['program_name'] = Variable<String>(programName.value);
+    }
+    if (weekTitle.present) {
+      map['week_title'] = Variable<String>(weekTitle.value);
+    }
+    if (trackVersion.present) {
+      map['track_version'] = Variable<int>(trackVersion.value);
+    }
+    if (daySnapshotJson.present) {
+      map['day_snapshot_json'] = Variable<String>(daySnapshotJson.value);
+    }
     return map;
   }
 
@@ -855,7 +1593,11 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSession> {
           ..write('dayName: $dayName, ')
           ..write('startedAt: $startedAt, ')
           ..write('finishedAt: $finishedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('programName: $programName, ')
+          ..write('weekTitle: $weekTitle, ')
+          ..write('trackVersion: $trackVersion, ')
+          ..write('daySnapshotJson: $daySnapshotJson')
           ..write(')'))
         .toString();
   }
@@ -5107,6 +5849,701 @@ class CrewCacheCompanion extends UpdateCompanion<CrewCacheData> {
   }
 }
 
+class $MilestoneTokensTable extends MilestoneTokens
+    with TableInfo<$MilestoneTokensTable, MilestoneToken> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MilestoneTokensTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _milestoneCountMeta = const VerificationMeta(
+    'milestoneCount',
+  );
+  @override
+  late final GeneratedColumn<int> milestoneCount = GeneratedColumn<int>(
+    'milestone_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tokenCodeMeta = const VerificationMeta(
+    'tokenCode',
+  );
+  @override
+  late final GeneratedColumn<String> tokenCode = GeneratedColumn<String>(
+    'token_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unlockedAtMeta = const VerificationMeta(
+    'unlockedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> unlockedAt = GeneratedColumn<DateTime>(
+    'unlocked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _workoutCountAtUnlockMeta =
+      const VerificationMeta('workoutCountAtUnlock');
+  @override
+  late final GeneratedColumn<int> workoutCountAtUnlock = GeneratedColumn<int>(
+    'workout_count_at_unlock',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _triggerSessionIdMeta = const VerificationMeta(
+    'triggerSessionId',
+  );
+  @override
+  late final GeneratedColumn<int> triggerSessionId = GeneratedColumn<int>(
+    'trigger_session_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    milestoneCount,
+    tokenCode,
+    title,
+    unlockedAt,
+    workoutCountAtUnlock,
+    triggerSessionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'milestone_tokens';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MilestoneToken> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('milestone_count')) {
+      context.handle(
+        _milestoneCountMeta,
+        milestoneCount.isAcceptableOrUnknown(
+          data['milestone_count']!,
+          _milestoneCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('token_code')) {
+      context.handle(
+        _tokenCodeMeta,
+        tokenCode.isAcceptableOrUnknown(data['token_code']!, _tokenCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenCodeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('unlocked_at')) {
+      context.handle(
+        _unlockedAtMeta,
+        unlockedAt.isAcceptableOrUnknown(data['unlocked_at']!, _unlockedAtMeta),
+      );
+    }
+    if (data.containsKey('workout_count_at_unlock')) {
+      context.handle(
+        _workoutCountAtUnlockMeta,
+        workoutCountAtUnlock.isAcceptableOrUnknown(
+          data['workout_count_at_unlock']!,
+          _workoutCountAtUnlockMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_workoutCountAtUnlockMeta);
+    }
+    if (data.containsKey('trigger_session_id')) {
+      context.handle(
+        _triggerSessionIdMeta,
+        triggerSessionId.isAcceptableOrUnknown(
+          data['trigger_session_id']!,
+          _triggerSessionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {milestoneCount};
+  @override
+  MilestoneToken map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MilestoneToken(
+      milestoneCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}milestone_count'],
+      )!,
+      tokenCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token_code'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      unlockedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}unlocked_at'],
+      )!,
+      workoutCountAtUnlock: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}workout_count_at_unlock'],
+      )!,
+      triggerSessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trigger_session_id'],
+      ),
+    );
+  }
+
+  @override
+  $MilestoneTokensTable createAlias(String alias) {
+    return $MilestoneTokensTable(attachedDatabase, alias);
+  }
+}
+
+class MilestoneToken extends DataClass implements Insertable<MilestoneToken> {
+  final int milestoneCount;
+  final String tokenCode;
+  final String title;
+  final DateTime unlockedAt;
+  final int workoutCountAtUnlock;
+  final int? triggerSessionId;
+  const MilestoneToken({
+    required this.milestoneCount,
+    required this.tokenCode,
+    required this.title,
+    required this.unlockedAt,
+    required this.workoutCountAtUnlock,
+    this.triggerSessionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['milestone_count'] = Variable<int>(milestoneCount);
+    map['token_code'] = Variable<String>(tokenCode);
+    map['title'] = Variable<String>(title);
+    map['unlocked_at'] = Variable<DateTime>(unlockedAt);
+    map['workout_count_at_unlock'] = Variable<int>(workoutCountAtUnlock);
+    if (!nullToAbsent || triggerSessionId != null) {
+      map['trigger_session_id'] = Variable<int>(triggerSessionId);
+    }
+    return map;
+  }
+
+  MilestoneTokensCompanion toCompanion(bool nullToAbsent) {
+    return MilestoneTokensCompanion(
+      milestoneCount: Value(milestoneCount),
+      tokenCode: Value(tokenCode),
+      title: Value(title),
+      unlockedAt: Value(unlockedAt),
+      workoutCountAtUnlock: Value(workoutCountAtUnlock),
+      triggerSessionId: triggerSessionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(triggerSessionId),
+    );
+  }
+
+  factory MilestoneToken.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MilestoneToken(
+      milestoneCount: serializer.fromJson<int>(json['milestoneCount']),
+      tokenCode: serializer.fromJson<String>(json['tokenCode']),
+      title: serializer.fromJson<String>(json['title']),
+      unlockedAt: serializer.fromJson<DateTime>(json['unlockedAt']),
+      workoutCountAtUnlock: serializer.fromJson<int>(
+        json['workoutCountAtUnlock'],
+      ),
+      triggerSessionId: serializer.fromJson<int?>(json['triggerSessionId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'milestoneCount': serializer.toJson<int>(milestoneCount),
+      'tokenCode': serializer.toJson<String>(tokenCode),
+      'title': serializer.toJson<String>(title),
+      'unlockedAt': serializer.toJson<DateTime>(unlockedAt),
+      'workoutCountAtUnlock': serializer.toJson<int>(workoutCountAtUnlock),
+      'triggerSessionId': serializer.toJson<int?>(triggerSessionId),
+    };
+  }
+
+  MilestoneToken copyWith({
+    int? milestoneCount,
+    String? tokenCode,
+    String? title,
+    DateTime? unlockedAt,
+    int? workoutCountAtUnlock,
+    Value<int?> triggerSessionId = const Value.absent(),
+  }) => MilestoneToken(
+    milestoneCount: milestoneCount ?? this.milestoneCount,
+    tokenCode: tokenCode ?? this.tokenCode,
+    title: title ?? this.title,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+    workoutCountAtUnlock: workoutCountAtUnlock ?? this.workoutCountAtUnlock,
+    triggerSessionId: triggerSessionId.present
+        ? triggerSessionId.value
+        : this.triggerSessionId,
+  );
+  MilestoneToken copyWithCompanion(MilestoneTokensCompanion data) {
+    return MilestoneToken(
+      milestoneCount: data.milestoneCount.present
+          ? data.milestoneCount.value
+          : this.milestoneCount,
+      tokenCode: data.tokenCode.present ? data.tokenCode.value : this.tokenCode,
+      title: data.title.present ? data.title.value : this.title,
+      unlockedAt: data.unlockedAt.present
+          ? data.unlockedAt.value
+          : this.unlockedAt,
+      workoutCountAtUnlock: data.workoutCountAtUnlock.present
+          ? data.workoutCountAtUnlock.value
+          : this.workoutCountAtUnlock,
+      triggerSessionId: data.triggerSessionId.present
+          ? data.triggerSessionId.value
+          : this.triggerSessionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestoneToken(')
+          ..write('milestoneCount: $milestoneCount, ')
+          ..write('tokenCode: $tokenCode, ')
+          ..write('title: $title, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('workoutCountAtUnlock: $workoutCountAtUnlock, ')
+          ..write('triggerSessionId: $triggerSessionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    milestoneCount,
+    tokenCode,
+    title,
+    unlockedAt,
+    workoutCountAtUnlock,
+    triggerSessionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MilestoneToken &&
+          other.milestoneCount == this.milestoneCount &&
+          other.tokenCode == this.tokenCode &&
+          other.title == this.title &&
+          other.unlockedAt == this.unlockedAt &&
+          other.workoutCountAtUnlock == this.workoutCountAtUnlock &&
+          other.triggerSessionId == this.triggerSessionId);
+}
+
+class MilestoneTokensCompanion extends UpdateCompanion<MilestoneToken> {
+  final Value<int> milestoneCount;
+  final Value<String> tokenCode;
+  final Value<String> title;
+  final Value<DateTime> unlockedAt;
+  final Value<int> workoutCountAtUnlock;
+  final Value<int?> triggerSessionId;
+  const MilestoneTokensCompanion({
+    this.milestoneCount = const Value.absent(),
+    this.tokenCode = const Value.absent(),
+    this.title = const Value.absent(),
+    this.unlockedAt = const Value.absent(),
+    this.workoutCountAtUnlock = const Value.absent(),
+    this.triggerSessionId = const Value.absent(),
+  });
+  MilestoneTokensCompanion.insert({
+    this.milestoneCount = const Value.absent(),
+    required String tokenCode,
+    required String title,
+    this.unlockedAt = const Value.absent(),
+    required int workoutCountAtUnlock,
+    this.triggerSessionId = const Value.absent(),
+  }) : tokenCode = Value(tokenCode),
+       title = Value(title),
+       workoutCountAtUnlock = Value(workoutCountAtUnlock);
+  static Insertable<MilestoneToken> custom({
+    Expression<int>? milestoneCount,
+    Expression<String>? tokenCode,
+    Expression<String>? title,
+    Expression<DateTime>? unlockedAt,
+    Expression<int>? workoutCountAtUnlock,
+    Expression<int>? triggerSessionId,
+  }) {
+    return RawValuesInsertable({
+      if (milestoneCount != null) 'milestone_count': milestoneCount,
+      if (tokenCode != null) 'token_code': tokenCode,
+      if (title != null) 'title': title,
+      if (unlockedAt != null) 'unlocked_at': unlockedAt,
+      if (workoutCountAtUnlock != null)
+        'workout_count_at_unlock': workoutCountAtUnlock,
+      if (triggerSessionId != null) 'trigger_session_id': triggerSessionId,
+    });
+  }
+
+  MilestoneTokensCompanion copyWith({
+    Value<int>? milestoneCount,
+    Value<String>? tokenCode,
+    Value<String>? title,
+    Value<DateTime>? unlockedAt,
+    Value<int>? workoutCountAtUnlock,
+    Value<int?>? triggerSessionId,
+  }) {
+    return MilestoneTokensCompanion(
+      milestoneCount: milestoneCount ?? this.milestoneCount,
+      tokenCode: tokenCode ?? this.tokenCode,
+      title: title ?? this.title,
+      unlockedAt: unlockedAt ?? this.unlockedAt,
+      workoutCountAtUnlock: workoutCountAtUnlock ?? this.workoutCountAtUnlock,
+      triggerSessionId: triggerSessionId ?? this.triggerSessionId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (milestoneCount.present) {
+      map['milestone_count'] = Variable<int>(milestoneCount.value);
+    }
+    if (tokenCode.present) {
+      map['token_code'] = Variable<String>(tokenCode.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (unlockedAt.present) {
+      map['unlocked_at'] = Variable<DateTime>(unlockedAt.value);
+    }
+    if (workoutCountAtUnlock.present) {
+      map['workout_count_at_unlock'] = Variable<int>(
+        workoutCountAtUnlock.value,
+      );
+    }
+    if (triggerSessionId.present) {
+      map['trigger_session_id'] = Variable<int>(triggerSessionId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestoneTokensCompanion(')
+          ..write('milestoneCount: $milestoneCount, ')
+          ..write('tokenCode: $tokenCode, ')
+          ..write('title: $title, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('workoutCountAtUnlock: $workoutCountAtUnlock, ')
+          ..write('triggerSessionId: $triggerSessionId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MarketplaceCacheTable extends MarketplaceCache
+    with TableInfo<$MarketplaceCacheTable, MarketplaceCacheData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MarketplaceCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _cacheKeyMeta = const VerificationMeta(
+    'cacheKey',
+  );
+  @override
+  late final GeneratedColumn<String> cacheKey = GeneratedColumn<String>(
+    'cache_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonDataMeta = const VerificationMeta(
+    'jsonData',
+  );
+  @override
+  late final GeneratedColumn<String> jsonData = GeneratedColumn<String>(
+    'json_data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [cacheKey, jsonData, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'marketplace_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MarketplaceCacheData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('cache_key')) {
+      context.handle(
+        _cacheKeyMeta,
+        cacheKey.isAcceptableOrUnknown(data['cache_key']!, _cacheKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheKeyMeta);
+    }
+    if (data.containsKey('json_data')) {
+      context.handle(
+        _jsonDataMeta,
+        jsonData.isAcceptableOrUnknown(data['json_data']!, _jsonDataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonDataMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {cacheKey};
+  @override
+  MarketplaceCacheData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MarketplaceCacheData(
+      cacheKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cache_key'],
+      )!,
+      jsonData: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json_data'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MarketplaceCacheTable createAlias(String alias) {
+    return $MarketplaceCacheTable(attachedDatabase, alias);
+  }
+}
+
+class MarketplaceCacheData extends DataClass
+    implements Insertable<MarketplaceCacheData> {
+  final String cacheKey;
+  final String jsonData;
+  final DateTime updatedAt;
+  const MarketplaceCacheData({
+    required this.cacheKey,
+    required this.jsonData,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['cache_key'] = Variable<String>(cacheKey);
+    map['json_data'] = Variable<String>(jsonData);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MarketplaceCacheCompanion toCompanion(bool nullToAbsent) {
+    return MarketplaceCacheCompanion(
+      cacheKey: Value(cacheKey),
+      jsonData: Value(jsonData),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MarketplaceCacheData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MarketplaceCacheData(
+      cacheKey: serializer.fromJson<String>(json['cacheKey']),
+      jsonData: serializer.fromJson<String>(json['jsonData']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'cacheKey': serializer.toJson<String>(cacheKey),
+      'jsonData': serializer.toJson<String>(jsonData),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MarketplaceCacheData copyWith({
+    String? cacheKey,
+    String? jsonData,
+    DateTime? updatedAt,
+  }) => MarketplaceCacheData(
+    cacheKey: cacheKey ?? this.cacheKey,
+    jsonData: jsonData ?? this.jsonData,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MarketplaceCacheData copyWithCompanion(MarketplaceCacheCompanion data) {
+    return MarketplaceCacheData(
+      cacheKey: data.cacheKey.present ? data.cacheKey.value : this.cacheKey,
+      jsonData: data.jsonData.present ? data.jsonData.value : this.jsonData,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MarketplaceCacheData(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('jsonData: $jsonData, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(cacheKey, jsonData, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MarketplaceCacheData &&
+          other.cacheKey == this.cacheKey &&
+          other.jsonData == this.jsonData &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MarketplaceCacheCompanion extends UpdateCompanion<MarketplaceCacheData> {
+  final Value<String> cacheKey;
+  final Value<String> jsonData;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MarketplaceCacheCompanion({
+    this.cacheKey = const Value.absent(),
+    this.jsonData = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MarketplaceCacheCompanion.insert({
+    required String cacheKey,
+    required String jsonData,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : cacheKey = Value(cacheKey),
+       jsonData = Value(jsonData);
+  static Insertable<MarketplaceCacheData> custom({
+    Expression<String>? cacheKey,
+    Expression<String>? jsonData,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (cacheKey != null) 'cache_key': cacheKey,
+      if (jsonData != null) 'json_data': jsonData,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MarketplaceCacheCompanion copyWith({
+    Value<String>? cacheKey,
+    Value<String>? jsonData,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MarketplaceCacheCompanion(
+      cacheKey: cacheKey ?? this.cacheKey,
+      jsonData: jsonData ?? this.jsonData,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (cacheKey.present) {
+      map['cache_key'] = Variable<String>(cacheKey.value);
+    }
+    if (jsonData.present) {
+      map['json_data'] = Variable<String>(jsonData.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MarketplaceCacheCompanion(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('jsonData: $jsonData, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5128,6 +6565,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CrewReactionOutboxTable crewReactionOutbox =
       $CrewReactionOutboxTable(this);
   late final $CrewCacheTable crewCache = $CrewCacheTable(this);
+  late final $MilestoneTokensTable milestoneTokens = $MilestoneTokensTable(
+    this,
+  );
+  late final $MarketplaceCacheTable marketplaceCache = $MarketplaceCacheTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5144,6 +6587,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     groupSyncOutbox,
     crewReactionOutbox,
     crewCache,
+    milestoneTokens,
+    marketplaceCache,
   ];
 }
 
@@ -5153,6 +6598,16 @@ typedef $$ProgramsTableCreateCompanionBuilder = ProgramsCompanion Function({
   Value<String?> sourceNote,
   required String jsonData,
   Value<DateTime> createdAt,
+  Value<String> sourceType,
+  Value<String> trackKind,
+  Value<bool> isRepeatingSplit,
+  Value<bool> isEnrolled,
+  Value<int> localVersion,
+  Value<String?> sourceTrackId,
+  Value<String?> marketplaceTrackId,
+  Value<int?> marketplaceVersion,
+  Value<String?> authorUserId,
+  Value<DateTime?> updatedAt,
   Value<int> rowid,
 });
 typedef $$ProgramsTableUpdateCompanionBuilder = ProgramsCompanion Function({
@@ -5161,6 +6616,16 @@ typedef $$ProgramsTableUpdateCompanionBuilder = ProgramsCompanion Function({
   Value<String?> sourceNote,
   Value<String> jsonData,
   Value<DateTime> createdAt,
+  Value<String> sourceType,
+  Value<String> trackKind,
+  Value<bool> isRepeatingSplit,
+  Value<bool> isEnrolled,
+  Value<int> localVersion,
+  Value<String?> sourceTrackId,
+  Value<String?> marketplaceTrackId,
+  Value<int?> marketplaceVersion,
+  Value<String?> authorUserId,
+  Value<DateTime?> updatedAt,
   Value<int> rowid,
 });
 
@@ -5195,6 +6660,56 @@ class $$ProgramsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackKind => $composableBuilder(
+    column: $table.trackKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isRepeatingSplit => $composableBuilder(
+    column: $table.isRepeatingSplit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isEnrolled => $composableBuilder(
+    column: $table.isEnrolled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localVersion => $composableBuilder(
+    column: $table.localVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceTrackId => $composableBuilder(
+    column: $table.sourceTrackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get marketplaceTrackId => $composableBuilder(
+    column: $table.marketplaceTrackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get marketplaceVersion => $composableBuilder(
+    column: $table.marketplaceVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorUserId => $composableBuilder(
+    column: $table.authorUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5232,6 +6747,56 @@ class $$ProgramsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackKind => $composableBuilder(
+    column: $table.trackKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isRepeatingSplit => $composableBuilder(
+    column: $table.isRepeatingSplit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isEnrolled => $composableBuilder(
+    column: $table.isEnrolled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get localVersion => $composableBuilder(
+    column: $table.localVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceTrackId => $composableBuilder(
+    column: $table.sourceTrackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get marketplaceTrackId => $composableBuilder(
+    column: $table.marketplaceTrackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get marketplaceVersion => $composableBuilder(
+    column: $table.marketplaceVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorUserId => $composableBuilder(
+    column: $table.authorUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProgramsTableAnnotationComposer
@@ -5259,6 +6824,52 @@ class $$ProgramsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get trackKind =>
+      $composableBuilder(column: $table.trackKind, builder: (column) => column);
+
+  GeneratedColumn<bool> get isRepeatingSplit => $composableBuilder(
+    column: $table.isRepeatingSplit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isEnrolled => $composableBuilder(
+    column: $table.isEnrolled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get localVersion => $composableBuilder(
+    column: $table.localVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceTrackId => $composableBuilder(
+    column: $table.sourceTrackId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get marketplaceTrackId => $composableBuilder(
+    column: $table.marketplaceTrackId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get marketplaceVersion => $composableBuilder(
+    column: $table.marketplaceVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get authorUserId => $composableBuilder(
+    column: $table.authorUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ProgramsTableTableManager
@@ -5294,6 +6905,16 @@ class $$ProgramsTableTableManager
                 Value<String?> sourceNote = const Value.absent(),
                 Value<String> jsonData = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<String> trackKind = const Value.absent(),
+                Value<bool> isRepeatingSplit = const Value.absent(),
+                Value<bool> isEnrolled = const Value.absent(),
+                Value<int> localVersion = const Value.absent(),
+                Value<String?> sourceTrackId = const Value.absent(),
+                Value<String?> marketplaceTrackId = const Value.absent(),
+                Value<int?> marketplaceVersion = const Value.absent(),
+                Value<String?> authorUserId = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProgramsCompanion(
                 id: id,
@@ -5301,6 +6922,16 @@ class $$ProgramsTableTableManager
                 sourceNote: sourceNote,
                 jsonData: jsonData,
                 createdAt: createdAt,
+                sourceType: sourceType,
+                trackKind: trackKind,
+                isRepeatingSplit: isRepeatingSplit,
+                isEnrolled: isEnrolled,
+                localVersion: localVersion,
+                sourceTrackId: sourceTrackId,
+                marketplaceTrackId: marketplaceTrackId,
+                marketplaceVersion: marketplaceVersion,
+                authorUserId: authorUserId,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5310,6 +6941,16 @@ class $$ProgramsTableTableManager
                 Value<String?> sourceNote = const Value.absent(),
                 required String jsonData,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<String> trackKind = const Value.absent(),
+                Value<bool> isRepeatingSplit = const Value.absent(),
+                Value<bool> isEnrolled = const Value.absent(),
+                Value<int> localVersion = const Value.absent(),
+                Value<String?> sourceTrackId = const Value.absent(),
+                Value<String?> marketplaceTrackId = const Value.absent(),
+                Value<int?> marketplaceVersion = const Value.absent(),
+                Value<String?> authorUserId = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProgramsCompanion.insert(
                 id: id,
@@ -5317,6 +6958,16 @@ class $$ProgramsTableTableManager
                 sourceNote: sourceNote,
                 jsonData: jsonData,
                 createdAt: createdAt,
+                sourceType: sourceType,
+                trackKind: trackKind,
+                isRepeatingSplit: isRepeatingSplit,
+                isEnrolled: isEnrolled,
+                localVersion: localVersion,
+                sourceTrackId: sourceTrackId,
+                marketplaceTrackId: marketplaceTrackId,
+                marketplaceVersion: marketplaceVersion,
+                authorUserId: authorUserId,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5360,6 +7011,10 @@ typedef $$WorkoutSessionsTableCreateCompanionBuilder =
       Value<DateTime> startedAt,
       Value<DateTime?> finishedAt,
       Value<String?> notes,
+      Value<String?> programName,
+      Value<String?> weekTitle,
+      Value<int?> trackVersion,
+      Value<String?> daySnapshotJson,
     });
 typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
     WorkoutSessionsCompanion Function({
@@ -5371,6 +7026,10 @@ typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
       Value<DateTime> startedAt,
       Value<DateTime?> finishedAt,
       Value<String?> notes,
+      Value<String?> programName,
+      Value<String?> weekTitle,
+      Value<int?> trackVersion,
+      Value<String?> daySnapshotJson,
     });
 
 class $$WorkoutSessionsTableFilterComposer
@@ -5419,6 +7078,26 @@ class $$WorkoutSessionsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get programName => $composableBuilder(
+    column: $table.programName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weekTitle => $composableBuilder(
+    column: $table.weekTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trackVersion => $composableBuilder(
+    column: $table.trackVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get daySnapshotJson => $composableBuilder(
+    column: $table.daySnapshotJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5471,6 +7150,26 @@ class $$WorkoutSessionsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get programName => $composableBuilder(
+    column: $table.programName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weekTitle => $composableBuilder(
+    column: $table.weekTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trackVersion => $composableBuilder(
+    column: $table.trackVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get daySnapshotJson => $composableBuilder(
+    column: $table.daySnapshotJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WorkoutSessionsTableAnnotationComposer
@@ -5507,6 +7206,24 @@ class $$WorkoutSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get programName => $composableBuilder(
+    column: $table.programName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get weekTitle =>
+      $composableBuilder(column: $table.weekTitle, builder: (column) => column);
+
+  GeneratedColumn<int> get trackVersion => $composableBuilder(
+    column: $table.trackVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get daySnapshotJson => $composableBuilder(
+    column: $table.daySnapshotJson,
+    builder: (column) => column,
+  );
 }
 
 class $$WorkoutSessionsTableTableManager
@@ -5554,6 +7271,10 @@ class $$WorkoutSessionsTableTableManager
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> programName = const Value.absent(),
+                Value<String?> weekTitle = const Value.absent(),
+                Value<int?> trackVersion = const Value.absent(),
+                Value<String?> daySnapshotJson = const Value.absent(),
               }) => WorkoutSessionsCompanion(
                 id: id,
                 programId: programId,
@@ -5563,6 +7284,10 @@ class $$WorkoutSessionsTableTableManager
                 startedAt: startedAt,
                 finishedAt: finishedAt,
                 notes: notes,
+                programName: programName,
+                weekTitle: weekTitle,
+                trackVersion: trackVersion,
+                daySnapshotJson: daySnapshotJson,
               ),
           createCompanionCallback:
               ({
@@ -5574,6 +7299,10 @@ class $$WorkoutSessionsTableTableManager
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> programName = const Value.absent(),
+                Value<String?> weekTitle = const Value.absent(),
+                Value<int?> trackVersion = const Value.absent(),
+                Value<String?> daySnapshotJson = const Value.absent(),
               }) => WorkoutSessionsCompanion.insert(
                 id: id,
                 programId: programId,
@@ -5583,6 +7312,10 @@ class $$WorkoutSessionsTableTableManager
                 startedAt: startedAt,
                 finishedAt: finishedAt,
                 notes: notes,
+                programName: programName,
+                weekTitle: weekTitle,
+                trackVersion: trackVersion,
+                daySnapshotJson: daySnapshotJson,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7920,6 +9653,425 @@ typedef $$CrewCacheTableProcessedTableManager =
       CrewCacheData,
       PrefetchHooks Function()
     >;
+typedef $$MilestoneTokensTableCreateCompanionBuilder =
+    MilestoneTokensCompanion Function({
+      Value<int> milestoneCount,
+      required String tokenCode,
+      required String title,
+      Value<DateTime> unlockedAt,
+      required int workoutCountAtUnlock,
+      Value<int?> triggerSessionId,
+    });
+typedef $$MilestoneTokensTableUpdateCompanionBuilder =
+    MilestoneTokensCompanion Function({
+      Value<int> milestoneCount,
+      Value<String> tokenCode,
+      Value<String> title,
+      Value<DateTime> unlockedAt,
+      Value<int> workoutCountAtUnlock,
+      Value<int?> triggerSessionId,
+    });
+
+class $$MilestoneTokensTableFilterComposer
+    extends Composer<_$AppDatabase, $MilestoneTokensTable> {
+  $$MilestoneTokensTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get milestoneCount => $composableBuilder(
+    column: $table.milestoneCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tokenCode => $composableBuilder(
+    column: $table.tokenCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get workoutCountAtUnlock => $composableBuilder(
+    column: $table.workoutCountAtUnlock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get triggerSessionId => $composableBuilder(
+    column: $table.triggerSessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MilestoneTokensTableOrderingComposer
+    extends Composer<_$AppDatabase, $MilestoneTokensTable> {
+  $$MilestoneTokensTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get milestoneCount => $composableBuilder(
+    column: $table.milestoneCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tokenCode => $composableBuilder(
+    column: $table.tokenCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get workoutCountAtUnlock => $composableBuilder(
+    column: $table.workoutCountAtUnlock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get triggerSessionId => $composableBuilder(
+    column: $table.triggerSessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MilestoneTokensTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MilestoneTokensTable> {
+  $$MilestoneTokensTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get milestoneCount => $composableBuilder(
+    column: $table.milestoneCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tokenCode =>
+      $composableBuilder(column: $table.tokenCode, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get workoutCountAtUnlock => $composableBuilder(
+    column: $table.workoutCountAtUnlock,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get triggerSessionId => $composableBuilder(
+    column: $table.triggerSessionId,
+    builder: (column) => column,
+  );
+}
+
+class $$MilestoneTokensTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MilestoneTokensTable,
+          MilestoneToken,
+          $$MilestoneTokensTableFilterComposer,
+          $$MilestoneTokensTableOrderingComposer,
+          $$MilestoneTokensTableAnnotationComposer,
+          $$MilestoneTokensTableCreateCompanionBuilder,
+          $$MilestoneTokensTableUpdateCompanionBuilder,
+          (
+            MilestoneToken,
+            BaseReferences<
+              _$AppDatabase,
+              $MilestoneTokensTable,
+              MilestoneToken
+            >,
+          ),
+          MilestoneToken,
+          PrefetchHooks Function()
+        > {
+  $$MilestoneTokensTableTableManager(
+    _$AppDatabase db,
+    $MilestoneTokensTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MilestoneTokensTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MilestoneTokensTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MilestoneTokensTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> milestoneCount = const Value.absent(),
+                Value<String> tokenCode = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<DateTime> unlockedAt = const Value.absent(),
+                Value<int> workoutCountAtUnlock = const Value.absent(),
+                Value<int?> triggerSessionId = const Value.absent(),
+              }) => MilestoneTokensCompanion(
+                milestoneCount: milestoneCount,
+                tokenCode: tokenCode,
+                title: title,
+                unlockedAt: unlockedAt,
+                workoutCountAtUnlock: workoutCountAtUnlock,
+                triggerSessionId: triggerSessionId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> milestoneCount = const Value.absent(),
+                required String tokenCode,
+                required String title,
+                Value<DateTime> unlockedAt = const Value.absent(),
+                required int workoutCountAtUnlock,
+                Value<int?> triggerSessionId = const Value.absent(),
+              }) => MilestoneTokensCompanion.insert(
+                milestoneCount: milestoneCount,
+                tokenCode: tokenCode,
+                title: title,
+                unlockedAt: unlockedAt,
+                workoutCountAtUnlock: workoutCountAtUnlock,
+                triggerSessionId: triggerSessionId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MilestoneTokensTable, MilestoneToken>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MilestoneTokensTable,
+                    MilestoneToken
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MilestoneTokensTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MilestoneTokensTable,
+      MilestoneToken,
+      $$MilestoneTokensTableFilterComposer,
+      $$MilestoneTokensTableOrderingComposer,
+      $$MilestoneTokensTableAnnotationComposer,
+      $$MilestoneTokensTableCreateCompanionBuilder,
+      $$MilestoneTokensTableUpdateCompanionBuilder,
+      (
+        MilestoneToken,
+        BaseReferences<_$AppDatabase, $MilestoneTokensTable, MilestoneToken>,
+      ),
+      MilestoneToken,
+      PrefetchHooks Function()
+    >;
+typedef $$MarketplaceCacheTableCreateCompanionBuilder =
+    MarketplaceCacheCompanion Function({
+      required String cacheKey,
+      required String jsonData,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MarketplaceCacheTableUpdateCompanionBuilder =
+    MarketplaceCacheCompanion Function({
+      Value<String> cacheKey,
+      Value<String> jsonData,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MarketplaceCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $MarketplaceCacheTable> {
+  $$MarketplaceCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jsonData => $composableBuilder(
+    column: $table.jsonData,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MarketplaceCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $MarketplaceCacheTable> {
+  $$MarketplaceCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jsonData => $composableBuilder(
+    column: $table.jsonData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MarketplaceCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MarketplaceCacheTable> {
+  $$MarketplaceCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get cacheKey =>
+      $composableBuilder(column: $table.cacheKey, builder: (column) => column);
+
+  GeneratedColumn<String> get jsonData =>
+      $composableBuilder(column: $table.jsonData, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MarketplaceCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MarketplaceCacheTable,
+          MarketplaceCacheData,
+          $$MarketplaceCacheTableFilterComposer,
+          $$MarketplaceCacheTableOrderingComposer,
+          $$MarketplaceCacheTableAnnotationComposer,
+          $$MarketplaceCacheTableCreateCompanionBuilder,
+          $$MarketplaceCacheTableUpdateCompanionBuilder,
+          (
+            MarketplaceCacheData,
+            BaseReferences<
+              _$AppDatabase,
+              $MarketplaceCacheTable,
+              MarketplaceCacheData
+            >,
+          ),
+          MarketplaceCacheData,
+          PrefetchHooks Function()
+        > {
+  $$MarketplaceCacheTableTableManager(
+    _$AppDatabase db,
+    $MarketplaceCacheTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MarketplaceCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MarketplaceCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MarketplaceCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> cacheKey = const Value.absent(),
+                Value<String> jsonData = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MarketplaceCacheCompanion(
+                cacheKey: cacheKey,
+                jsonData: jsonData,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String cacheKey,
+                required String jsonData,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MarketplaceCacheCompanion.insert(
+                cacheKey: cacheKey,
+                jsonData: jsonData,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MarketplaceCacheTable, MarketplaceCacheData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MarketplaceCacheTable,
+                    MarketplaceCacheData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MarketplaceCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MarketplaceCacheTable,
+      MarketplaceCacheData,
+      $$MarketplaceCacheTableFilterComposer,
+      $$MarketplaceCacheTableOrderingComposer,
+      $$MarketplaceCacheTableAnnotationComposer,
+      $$MarketplaceCacheTableCreateCompanionBuilder,
+      $$MarketplaceCacheTableUpdateCompanionBuilder,
+      (
+        MarketplaceCacheData,
+        BaseReferences<
+          _$AppDatabase,
+          $MarketplaceCacheTable,
+          MarketplaceCacheData
+        >,
+      ),
+      MarketplaceCacheData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7946,4 +10098,8 @@ class $AppDatabaseManager {
       $$CrewReactionOutboxTableTableManager(_db, _db.crewReactionOutbox);
   $$CrewCacheTableTableManager get crewCache =>
       $$CrewCacheTableTableManager(_db, _db.crewCache);
+  $$MilestoneTokensTableTableManager get milestoneTokens =>
+      $$MilestoneTokensTableTableManager(_db, _db.milestoneTokens);
+  $$MarketplaceCacheTableTableManager get marketplaceCache =>
+      $$MarketplaceCacheTableTableManager(_db, _db.marketplaceCache);
 }

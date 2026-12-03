@@ -553,19 +553,25 @@ filled with the ink anchor. *Not yet restyled:* the widget still draws the earli
 ## 9. Adoption across the app
 
 Every screen follows the coral rules. `test/core/design_rules_test.dart`
-walks Home → Programs → day preview → live workout → Explore → split
-detail → Progress → Nutrition. It fails if any screen shows more than one
-coral main action, or if coral is missing from the places below.
+walks Home → Programs → day preview → live workout → Explore → Progress →
+Nutrition, plus empty Home/Programs states, Catalog, Catalog track detail,
+Track Builder, Training Crew, and Milestone Vault. It fails if any screen
+shows more than one coral main action, or if coral is missing from the
+places below.
 
 | Area | Coral today |
 |---|---|
-| Home | *Start workout* / *Resume workout* main action; today's week dot ring |
-| Programs | Next or running day: `accent` border and a compact coral *Start* / *Resume* (the selected track chip is ink) |
+| Home | *Start workout* / *Resume workout* main action (or *Choose a track* in empty state); today's week dot ring |
+| Programs | Next or running day: `accent` border and a compact coral *Start* / *Resume* (the selected track chip is ink); *Browse Workouts & Splits* in empty state |
 | Day preview / live workout | *Start ‹day› Workout*, then *Finish workout*; session progress bar; a running countdown ring |
-| Explore | Selected part on the figure and its row; *Use this split*; top picks, meters, set bars (the selected muscle chip is ink) |
+| Explore | Selected part on the figure and its row; top picks, meters, set bars (the selected muscle chip is ink; 0 coral main actions) |
+| Catalog (`/catalog`) | Active track card `accent` border; 0 coral main actions (segment track and selected filter chips are neutral/ink) |
+| Catalog track detail (`/catalog/:source/:trackId`) | At most 1 coral main action (*Use this track* / *Import & Use* / *Update to vN* / *Open in Programs*); week chips are ink |
+| Track Builder (`/track-builder`) | *Save Track* main action in the bottom bar (1 coral main action; format, setting, level, and week chips are ink) |
 | Progress (and Home charts) | The current period's bar in every `ThinBarChart` |
 | Nutrition | *Snap Meal* (camera) tile |
-| Training Crew (`/crew`) | *Create a group* in empty state; 0 coral main actions in active state (selected group chip is ink) |
+| Milestone Vault (`/tokens`) | *Share latest token* main action below the champagne hero card (never touching coral); detail sheet uses neutral `FilledButton` + `OutlinedButton` |
+| Training Crew (`/crew`) | *Create a group* in empty state; 0 coral main actions in active state (selected group chip is ink; neutral `PlateTokenPill` on member rows, at most 1 champagne unlock badge in feed) |
 | Android widgets | Today's week dot ring |
 
 When a new screen is added, add it to this table and to the design-rules test.

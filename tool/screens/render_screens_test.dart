@@ -17,6 +17,7 @@ import 'package:fitness_tracker/data/database/app_database.dart';
 import 'package:fitness_tracker/data/models/library_model.dart';
 import 'package:fitness_tracker/data/models/program_model.dart';
 import 'package:fitness_tracker/data/repositories/program_repository.dart';
+import 'package:fitness_tracker/features/catalog/catalog_providers.dart';
 import 'package:fitness_tracker/features/explore/explore_providers.dart';
 import 'package:fitness_tracker/features/program/program_providers.dart';
 import 'package:fitness_tracker/main.dart';
@@ -100,7 +101,10 @@ Future<void> _loadFonts() async {
 }
 
 void main() {
-  setUp(() => appRouter.go('/'));
+  setUp(() {
+    rootBundle.clear();
+    appRouter.go('/');
+  });
 
   for (final mode in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('main screens render cleanly in ${mode.name} mode', (
@@ -134,22 +138,36 @@ void main() {
             overrides: [
               databaseProvider.overrideWithValue(db),
               initialThemeModeProvider.overrideWithValue(mode),
+              initialProgramIdProvider.overrideWithValue(
+                ProgramRepository.defaultProgramId,
+              ),
               libraryProvider.overrideWith((ref) async => _library),
-              exploreSplitsProvider.overrideWith(
+              bundledCatalogTracksProvider.overrideWith(
                 (ref) async => [
+                  for (final id in ProgramRepository.bundledProgramAssets.keys)
+                    _program(id),
                   for (final id in ProgramRepository.bundledSplitAssets.keys)
                     _program(id),
                 ],
               ),
+              catalogTrackDetailProvider.overrideWith((ref, key) async {
+                if (key.source != 'prebuilt') return null;
+                return CatalogTrackDetailData(
+                  source: 'prebuilt',
+                  trackId: key.trackId,
+                  program: _program(key.trackId),
+                );
+              }),
               availableProgramsProvider.overrideWith(
                 (ref) async => [
                   for (final id in ProgramRepository.bundledProgramAssets.keys)
                     _program(id),
                 ],
               ),
-              currentProgramProvider.overrideWith(
-                (ref) async => _program(ref.watch(selectedProgramIdProvider)),
-              ),
+              currentProgramProvider.overrideWith((ref) async {
+                final id = ref.watch(selectedProgramIdProvider);
+                return id == null ? null : _program(id);
+              }),
             ],
             child: const FitnessTrackerApp(),
           ),
@@ -165,6 +183,16 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pump();
+      }
+
+      Future<void> waitFor(Finder finder) async {
+        for (var i = 0; i < 40; i++) {
+          if (finder.evaluate().isNotEmpty) return;
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump();
+        }
       }
 
       Future<void> shot(String name) async {
@@ -220,15 +248,22 @@ void main() {
       await tap(find.text(_library.exercises['Barbell_Hip_Thrust']!.name));
       await shot('3_card_open');
 
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
-      await tap(find.text('Splits'));
-      await shot('4_splits');
+      appRouter.go('/programs');
+      await settle();
+      await tap(find.byKey(const ValueKey('track-browse')));
+      await shot('4_catalog');
 
-      await tap(find.byKey(const ValueKey('split-split-gym-ul-4')));
-      await shot('5_split_detail');
+      await tap(find.byKey(const Key('catalog-filter-kind-split')));
+      await tap(find.byKey(const ValueKey('catalog-prebuilt-split-gym-ul-4')));
+      await waitFor(find.text('Upper A'));
+      await shot('5_catalog_split_detail');
       await tap(find.text('Upper A'));
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
-      await shot('6_split_volume');
+      await shot('6_catalog_split_volume');
+
+      appRouter.push('/track-builder');
+      await waitFor(find.byKey(const Key('saveTrackButton')));
+      await shot('7_track_builder');
 
       expect(Directory(_out).listSync().length, greaterThanOrEqualTo(11));
       debugDisableShadows = true;

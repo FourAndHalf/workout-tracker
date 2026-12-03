@@ -6,69 +6,21 @@ import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/day_app_bar.dart';
-import '../../core/widgets/sliding_segmented_control.dart';
 import '../../data/models/library_model.dart';
 import 'explore_providers.dart';
-import 'splits_view.dart';
 import 'widgets/body_figure.dart';
 import 'widgets/exercise_detail.dart';
 import 'widgets/explore_style.dart';
 
-enum _ExploreTab { muscles, splits }
-
-/// Browse muscles and the best exercises for each part of them, or pick a
-/// complete gym or home training split.
-class ExploreScreen extends ConsumerStatefulWidget {
-  /// Opens on the splits list instead of the muscle library.
-  final bool startOnSplits;
-  const ExploreScreen({super.key, this.startOnSplits = false});
-
-  @override
-  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
-}
-
-class _ExploreScreenState extends ConsumerState<ExploreScreen> {
-  late _ExploreTab _tab = widget.startOnSplits
-      ? _ExploreTab.splits
-      : _ExploreTab.muscles;
-
-  @override
-  void didUpdateWidget(ExploreScreen old) {
-    super.didUpdateWidget(old);
-    if (widget.startOnSplits && !old.startOnSplits) {
-      _tab = _ExploreTab.splits;
-    }
-  }
+/// Browse muscles and the best exercises for each part of them.
+class ExploreScreen extends StatelessWidget {
+  const ExploreScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const DayAppBar(title: 'Explore'),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _tab.index.toDouble()),
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              builder: (context, position, _) => SlidingSegmentedControl(
-                labels: const ['Muscles', 'Splits'],
-                position: position,
-                onSelected: (i) => setState(() => _tab = _ExploreTab.values[i]),
-              ),
-            ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _tab == _ExploreTab.muscles
-                  ? const MuscleLibraryView(key: ValueKey('muscles'))
-                  : const SplitsView(key: ValueKey('splits')),
-            ),
-          ),
-        ],
-      ),
+    return const Scaffold(
+      appBar: DayAppBar(title: 'Explore'),
+      body: MuscleLibraryView(),
     );
   }
 }

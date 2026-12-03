@@ -1,15 +1,21 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../../../main.dart';
-import '../../home/home_providers.dart';
-import '../../program/program_providers.dart';
 import '../../../core/utils/elapsed_time.dart';
+import '../../../data/database/app_database.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/repositories/crew_cache_repository.dart';
+import '../../../data/repositories/milestone_token_repository.dart';
 import '../../../data/repositories/program_repository.dart';
 import '../../../data/repositories/workout_repository.dart';
+import '../../../main.dart';
 import '../../../services/crew_sync_service.dart';
+import '../../home/home_providers.dart';
+import '../../program/program_providers.dart';
 import 'active_workout_session_notifier.dart';
 
 class ActiveWorkoutState {
@@ -105,12 +111,21 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
     DayModel day, {
     String weekId = 'w1',
     String programId = 'ffts-4week',
+    String? programName,
+    String? weekTitle,
+    int? trackVersion,
+    String? daySnapshotJson,
   }) async {
+    final resolvedDaySnapshotJson = daySnapshotJson ?? jsonEncode(day.toJson());
     final sessionId = await _workoutRepo.startSession(
       programId: programId,
       weekId: weekId,
       dayId: day.id,
       dayName: day.name,
+      programName: programName,
+      weekTitle: weekTitle,
+      trackVersion: trackVersion,
+      daySnapshotJson: resolvedDaySnapshotJson,
     );
     state = state.copyWith(
       sessionId: sessionId,
@@ -125,6 +140,50 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
           dayName: day.name,
           startTime: state.startTime!,
         );
+    if (programName == null || weekTitle == null || trackVersion == null) {
+      unawaited(
+        _backfillSessionMetadata(
+          sessionId: sessionId,
+          programId: programId,
+          weekId: weekId,
+          programName: programName,
+          weekTitle: weekTitle,
+          trackVersion: trackVersion,
+        ),
+      );
+    }
+  }
+
+  Future<void> _backfillSessionMetadata({
+    required int sessionId,
+    required String programId,
+    required String weekId,
+    String? programName,
+    String? weekTitle,
+    int? trackVersion,
+  }) async {
+    try {
+      final program = await ProgramRepository(
+        _workoutRepo.db,
+      ).getSavedTrackById(programId);
+      if (program == null) return;
+      final resolvedProgramName = programName ?? program.programName;
+      final resolvedWeekTitle =
+          weekTitle ??
+          program.weeks.where((w) => w.id == weekId).firstOrNull?.title;
+      final resolvedTrackVersion = trackVersion ?? program.localVersion;
+      await (_workoutRepo.db.update(_workoutRepo.db.workoutSessions)
+            ..where((s) => s.id.equals(sessionId)))
+          .write(
+            WorkoutSessionsCompanion(
+              programName: Value(resolvedProgramName),
+              weekTitle: Value(resolvedWeekTitle),
+              trackVersion: Value(resolvedTrackVersion),
+            ),
+          );
+    } catch (_) {
+      // Best-effort snapshot metadata backfill.
+    }
   }
 
   /// Freezes elapsed time, the exercise clock and logging until [resume].
@@ -338,10 +397,24 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
 
   Future<void> finishWorkout({String? notes}) async {
     final sessionId = state.sessionId;
+    int? unlockedMilestone;
     if (sessionId != null) {
       await _workoutRepo.finishSession(sessionId, notes: notes);
+      try {
+        final newlyUnlocked = await _ref
+            .read(milestoneTokenRepositoryProvider)
+            .syncWithCompletedSessions();
+        if (newlyUnlocked.isNotEmpty) {
+          unlockedMilestone = newlyUnlocked.last.spec.milestoneCount;
+        }
+      } catch (_) {
+        // Keep local workout completion resilient if token DB is unavailable.
+      }
       _ref.invalidate(dashboardAnalyticsProvider);
+      _ref.invalidate(completedWorkoutSessionsProvider);
+      _ref.invalidate(trackProgressProvider);
       _ref.invalidate(nextWorkoutDayProvider);
+      _ref.invalidate(milestoneCollectionProvider);
     }
     if (_ref.read(activeWorkoutSessionProvider)?.dayId == state.dayId) {
       _ref.read(activeWorkoutSessionProvider.notifier).clear();
@@ -350,13 +423,19 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
     // reverts to preview mode without stalling on crew outbox work.
     state = ActiveWorkoutState(dayId: state.dayId, startTime: DateTime.now());
     if (sessionId != null) {
-      await _enqueueCrewActivity(sessionId);
+      await _enqueueCrewActivity(
+        sessionId,
+        unlockedMilestone: unlockedMilestone,
+      );
     }
   }
 
   /// Persists the finished workout to the local offline outbox for any joined
   /// Training Crew groups. Never throws or blocks local workout completion.
-  Future<void> _enqueueCrewActivity(int sessionId) async {
+  Future<void> _enqueueCrewActivity(
+    int sessionId, {
+    int? unlockedMilestone,
+  }) async {
     try {
       final cachedGroups = await CrewCacheRepository(
         _workoutRepo.db,
@@ -370,22 +449,36 @@ class ActiveWorkoutNotifier extends StateNotifier<ActiveWorkoutState> {
       final session = sessions.where((s) => s.id == sessionId).firstOrNull;
       if (session == null) return;
       final logs = await _workoutRepo.getLogsForSession(sessionId);
-      final program = await ProgramRepository(
-        _workoutRepo.db,
-      ).getProgramById(session.programId);
+      final hasSnapshotProgramName =
+          session.programName != null && session.programName!.isNotEmpty;
+      final program = hasSnapshotProgramName
+          ? null
+          : await ProgramRepository(
+              _workoutRepo.db,
+            ).getProgramById(session.programId);
       final allLogs = await _workoutRepo.getAllExerciseLogs();
       final analytics = DashboardAnalytics.fromData(
         sessions: sessions,
         logs: allLogs,
         now: _now(),
       );
+      final earnedTokens = await _ref
+          .read(milestoneTokenRepositoryProvider)
+          .getEarnedTokens();
       await _ref
           .read(crewSyncServiceProvider)
           .enqueueCompletedSession(
             session: session,
             logs: logs,
-            programName: program?.programName ?? '',
+            programName: hasSnapshotProgramName
+                ? session.programName!
+                : (program?.programName ?? ''),
             streakDays: analytics.currentStreak,
+            totalWorkouts: sessions.length,
+            earnedMilestones: [
+              for (final token in earnedTokens) token.spec.milestoneCount,
+            ],
+            unlockedMilestone: unlockedMilestone,
           );
     } catch (_) {
       // Offline or unconfigured: local workout is already safely saved.

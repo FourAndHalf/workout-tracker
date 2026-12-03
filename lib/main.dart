@@ -13,6 +13,7 @@ import 'core/legal/third_party_licenses.dart';
 import 'data/database/app_database.dart';
 import 'data/repositories/backup_repository.dart';
 import 'data/repositories/crew_cache_repository.dart';
+import 'data/repositories/marketplace_repository.dart';
 import 'data/repositories/nutrition_repository.dart';
 import 'data/repositories/program_repository.dart';
 import 'data/repositories/progress_repository.dart';
@@ -24,6 +25,7 @@ import 'services/crew_service.dart';
 import 'services/crew_sync_service.dart';
 import 'services/daily_workout_alarm_service.dart';
 import 'services/google_drive_backup_service.dart';
+import 'services/marketplace_service.dart';
 
 /// Lazy, idempotent Supabase initializer so cold starts offline never lock out
 /// Training Crew features for the remainder of the app session.
@@ -128,6 +130,24 @@ final crewSyncServiceProvider = Provider<CrewSyncService>((ref) {
   );
   ref.onDispose(sync.dispose);
   return sync;
+});
+
+final marketplaceServiceProvider = Provider<MarketplaceService>((ref) {
+  if (CrewConfig.isConfigured) {
+    return SupabaseMarketplaceService(
+      ensureInitialized: SupabaseBootstrap.ensureInitialized,
+      clientGetter: () => SupabaseBootstrap.clientOrNull,
+    );
+  }
+  return const UnconfiguredMarketplaceService();
+});
+
+final marketplaceRepositoryProvider = Provider<MarketplaceRepository>((ref) {
+  return MarketplaceRepository(
+    programRepository: ref.watch(programRepositoryProvider),
+    marketplaceService: ref.watch(marketplaceServiceProvider),
+    db: ref.watch(databaseProvider),
+  );
 });
 
 final backupRepositoryProvider = FutureProvider<BackupRepository>((ref) async {

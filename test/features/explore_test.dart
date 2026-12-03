@@ -42,20 +42,16 @@ ProgramModel _program(String id) {
 
 final _overrides = [
   libraryProvider.overrideWith((ref) async => _library),
-  exploreSplitsProvider.overrideWith(
-    (ref) async => [
-      for (final id in ProgramRepository.bundledSplitAssets.keys) _program(id),
-    ],
-  ),
   availableProgramsProvider.overrideWith(
     (ref) async => [
       for (final id in ProgramRepository.bundledProgramAssets.keys)
         _program(id),
     ],
   ),
-  currentProgramProvider.overrideWith(
-    (ref) async => _program(ref.watch(selectedProgramIdProvider)),
-  ),
+  currentProgramProvider.overrideWith((ref) async {
+    final id = ref.watch(selectedProgramIdProvider);
+    return id == null ? null : _program(id);
+  }),
 ];
 
 Future<void> _settle(WidgetTester tester) async {
@@ -466,136 +462,15 @@ void main() {
     );
   });
 
-  group('splits', () {
-    Future<void> openSplits(WidgetTester tester) async {
-      await tester.tap(find.text('Splits'));
-      await _settle(tester);
-    }
+  testWidgets('Explore renders Muscle Library directly without a Splits tab', (
+    tester,
+  ) async {
+    await _openExplore(tester);
 
-    testWidgets('list gym splits first, then home, and filter by days', (
-      tester,
-    ) async {
-      await _openExplore(tester);
-      await openSplits(tester);
-
-      expect(find.text('Training splits'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('split-split-gym-full-3')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('split-split-gym-ul-4')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('split-split-home-full-3')),
-        findsNothing,
-      );
-
-      await tester.tap(find.byKey(const ValueKey('toggle-home')));
-      await _settle(tester);
-      expect(
-        find.byKey(const ValueKey('split-split-home-full-3')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('split-split-gym-ul-4')), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('days-4')));
-      await _settle(tester);
-      expect(
-        find.byKey(const ValueKey('split-split-home-ul-4')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('split-split-home-full-3')),
-        findsNothing,
-      );
-    });
-
-    testWidgets('a split shows its week, volume and can be started', (
-      tester,
-    ) async {
-      final container = await _openExplore(tester);
-      await openSplits(tester);
-
-      await tester.tap(find.byKey(const ValueKey('split-split-gym-ppl-6')));
-      await _settle(tester);
-
-      expect(find.text('Gym Push / Pull / Legs'), findsOneWidget);
-      expect(find.text('Use this split'), findsOneWidget);
-      expect(find.text('Your week'), findsOneWidget);
-      expect(find.text('Push A'), findsOneWidget);
-      expect(find.text('Legs B'), findsOneWidget);
-
-      // A day opens to show its exercises and prescriptions.
-      await tester.tap(find.text('Push A'));
-      await _settle(tester);
-      expect(
-        find.text(_name('Barbell_Bench_Press_-_Medium_Grip')),
-        findsOneWidget,
-      );
-      expect(find.text('4 × 5–8'), findsOneWidget);
-
-      // An exercise opens its photos and steps.
-      await tester.tap(find.text(_name('Barbell_Bench_Press_-_Medium_Grip')));
-      await _settle(tester);
-      expect(
-        find.text(_library.exercises['Barbell_Bench_Press_-_Medium_Grip']!.cue),
-        findsOneWidget,
-      );
-      await tester.tapAt(const Offset(10, 10));
-      await _settle(tester);
-
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('weeklySets')),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Weekly sets per muscle'), findsOneWidget);
-      expect(find.text('Chest'), findsWidgets);
-      await tester.scrollUntilVisible(
-        find.text('The four-week block'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('The four-week block'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('useSplit')),
-        -300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byKey(const Key('useSplit')));
-      await _settle(tester);
-
-      expect(container.read(selectedProgramIdProvider), 'split-gym-ppl-6');
-      // It lands on Programs with the split's first week.
-      expect(find.text('Gym Push / Pull / Legs'), findsWidgets);
-      expect(find.text('Week 1 of 4'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('track-split-gym-ppl-6')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('track-splits')), findsOneWidget);
-    });
-
-    testWidgets('the Programs switcher links back to the splits', (
-      tester,
-    ) async {
-      await _openExplore(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Programs'),
-        ),
-      );
-      await _settle(tester);
-
-      await tester.tap(find.byKey(const ValueKey('track-splits')));
-      await _settle(tester);
-
-      expect(find.text('Training splits'), findsOneWidget);
-      expect(find.byKey(const Key('exerciseSearch')), findsNothing);
-    });
+    expect(find.text('Splits'), findsNothing);
+    expect(find.text('Muscles'), findsNothing);
+    expect(find.text('Training splits'), findsNothing);
+    expect(find.byKey(const Key('exerciseSearch')), findsOneWidget);
+    expect(find.byType(BodyFigure), findsOneWidget);
   });
 }

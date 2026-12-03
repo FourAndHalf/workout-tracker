@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -68,7 +69,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
       if (!kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.android ||
               defaultTargetPlatform == TargetPlatform.iOS)) {
-        WakelockPlus.enable();
+        unawaited(WakelockPlus.enable().catchError((_) {}));
       }
     } else {
       _elapsedTimer?.cancel();
@@ -77,7 +78,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
       if (!kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.android ||
               defaultTargetPlatform == TargetPlatform.iOS)) {
-        WakelockPlus.disable();
+        unawaited(WakelockPlus.disable().catchError((_) {}));
       }
       _alarmService.setActiveWorkoutActionHandler(null);
     }
@@ -91,7 +92,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
       if (!kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.android ||
               defaultTargetPlatform == TargetPlatform.iOS)) {
-        WakelockPlus.disable();
+        unawaited(WakelockPlus.disable().catchError((_) {}));
       }
       _alarmService.setActiveWorkoutActionHandler(null);
     }
@@ -213,7 +214,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final programAsync = ref.watch(currentProgramProvider);
+    final programAsync = ref.watch(programByIdProvider(widget.programId));
     final workoutState = ref.watch(activeWorkoutProvider(widget.dayId));
     final workoutNotifier = ref.read(
       activeWorkoutProvider(widget.dayId).notifier,
@@ -221,23 +222,43 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
     final isActive = workoutState.sessionId != null;
     _syncActiveTracking(isActive);
 
-    final dayWeek = programAsync.whenOrNull(
-      data: (program) => _findDay(program),
-    );
+    final loadedProgram = programAsync.value;
+    final dayWeek = loadedProgram == null ? null : _findDay(loadedProgram);
 
     return Scaffold(
       appBar: AppBar(
-        title: dayWeek == null
+        title: loadedProgram == null || dayWeek == null
             ? null
             : Text(
-                'Week ${dayWeek.$1.number} · Day ${dayWeek.$2.order}',
+                loadedProgram.isRepeatingSplit
+                    ? 'Cycle · Day ${dayWeek.$2.order}'
+                    : 'Week ${dayWeek.$1.number} · Day ${dayWeek.$2.order}',
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: context.colors.textSecondary),
               ),
       ),
       body: programAsync.when(
         data: (program) {
-          final (week, day) = _findDay(program);
+          if (program == null) {
+            return EmptyState(
+              icon: LucideIcons600.calendarX,
+              message: 'Track not found',
+              subtitle: 'This workout track is no longer saved.',
+              actionLabel: 'Go back',
+              onAction: () => Navigator.of(context).maybePop(),
+            );
+          }
+          final located = _findDay(program);
+          if (located == null) {
+            return EmptyState(
+              icon: LucideIcons600.calendarX,
+              message: 'Workout day not found',
+              subtitle: 'This workout day is no longer in the track.',
+              actionLabel: 'Go back',
+              onAction: () => Navigator.of(context).maybePop(),
+            );
+          }
+          final (week, day) = located;
 
           if (isActive) {
             _syncLockScreenNotification(workoutState, day);
@@ -424,6 +445,10 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
                                 day,
                                 weekId: week.id,
                                 programId: widget.programId,
+                                programName: program.programName,
+                                weekTitle: week.title,
+                                trackVersion: program.localVersion,
+                                daySnapshotJson: jsonEncode(day.toJson()),
                               );
                             },
                           ),
@@ -440,8 +465,8 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen>
     );
   }
 
-  (WeekModel, DayModel) _findDay(ProgramModel program) =>
-      locateDay(program, widget.dayId);
+  (WeekModel, DayModel)? _findDay(ProgramModel program) =>
+      locateDayOrNull(program, widget.dayId);
 
   /// Sets logged against sets planned; a rest-pause target counts as one.
   (int, int) _setProgress(ActiveWorkoutState state, DayModel day) {

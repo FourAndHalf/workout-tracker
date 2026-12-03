@@ -238,6 +238,9 @@ class CrewSyncService {
     required List<ExerciseLog> logs,
     required String programName,
     required int streakDays,
+    int totalWorkouts = 0,
+    List<int> earnedMilestones = const [],
+    int? unlockedMilestone,
     bool flushImmediately = true,
   }) async {
     if (_disposed) return;
@@ -255,6 +258,9 @@ class CrewSyncService {
       logs: logs,
       programName: programName,
       streakDays: streakDays,
+      totalWorkouts: totalWorkouts,
+      earnedMilestones: earnedMilestones,
+      unlockedMilestone: unlockedMilestone,
     );
 
     await db
@@ -504,6 +510,7 @@ class CrewSyncService {
           await db.delete(db.groupSyncOutbox).go();
         } else {
           final displayName = await getSavedDisplayName();
+          WorkoutActivityPayload? latestPublishedPayload;
           for (final row in dueWorkouts) {
             if (_disposed) break;
             try {
@@ -521,6 +528,7 @@ class CrewSyncService {
                 db.groupSyncOutbox,
               )..where((t) => t.id.equals(row.id))).go();
               uploadedWorkouts++;
+              latestPublishedPayload = payload;
             } catch (error) {
               lastError = error.toString();
               final nextAttempts = row.attempts + 1;
@@ -545,6 +553,23 @@ class CrewSyncService {
                 await (db.delete(
                   db.groupSyncOutbox,
                 )..where((t) => t.id.equals(row.id))).go();
+              }
+            }
+          }
+          if (latestPublishedPayload != null &&
+              !_disposed &&
+              (latestPublishedPayload.totalWorkouts > 0 ||
+                  latestPublishedPayload.earnedMilestones.isNotEmpty)) {
+            for (final group in groups) {
+              if (_disposed) break;
+              try {
+                await crewService.syncMemberMilestones(
+                  groupId: group.id,
+                  totalWorkouts: latestPublishedPayload.totalWorkouts,
+                  earnedMilestones: latestPublishedPayload.earnedMilestones,
+                );
+              } catch (_) {
+                // Best-effort milestone sync; ignore schema-lag or transient errors.
               }
             }
           }

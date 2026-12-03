@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -6,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/day_app_bar.dart';
 import '../../../core/widgets/ledger.dart';
+import '../../../core/widgets/plate_token.dart';
+import '../../../data/models/milestone_token.dart';
 import '../home_providers.dart';
 
 /// The dashboard below the "Today" hero: a minimal KPI strip (streak and
@@ -14,22 +17,51 @@ import '../home_providers.dart';
 class DashboardStats extends StatelessWidget {
   final DashboardAnalytics data;
   final DateTime now;
+  final MilestoneCollectionState? milestoneState;
 
-  const DashboardStats({super.key, required this.data, required this.now});
+  const DashboardStats({
+    super.key,
+    required this.data,
+    required this.now,
+    this.milestoneState,
+  });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _KpiStrip(data: data),
-      const SizedBox(height: _gutter),
-      _ConsistencyModule(data: data, now: now),
-      const SizedBox(height: _gutter),
-      _RecordsModule(data: data),
-      const SizedBox(height: _gutter),
-      _MilestoneModule(totalWorkouts: data.totalWorkouts),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final effectiveMilestoneState =
+        milestoneState ?? _fallbackMilestoneState(data.totalWorkouts, now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _KpiStrip(data: data),
+        const SizedBox(height: _gutter),
+        _ConsistencyModule(data: data, now: now),
+        const SizedBox(height: _gutter),
+        _RecordsModule(data: data),
+        const SizedBox(height: _gutter),
+        _MilestoneModule(state: effectiveMilestoneState),
+      ],
+    );
+  }
+
+  static MilestoneCollectionState _fallbackMilestoneState(
+    int totalWorkouts,
+    DateTime now,
+  ) {
+    final reached = milestonesReachedForCount(totalWorkouts);
+    return MilestoneCollectionState(
+      totalWorkouts: totalWorkouts,
+      earnedTokens: [
+        for (final count in reached)
+          EarnedMilestoneToken(
+            spec: specForMilestone(count),
+            unlockedAt: now,
+            workoutCountAtUnlock: totalWorkouts,
+          ),
+      ],
+      nextTarget: nextWorkoutMilestone(totalWorkouts),
+    );
+  }
 }
 
 const _gutter = 14.0;
@@ -298,66 +330,148 @@ class _RecordsModule extends StatelessWidget {
 }
 
 /// The screen's one champagne element: progress to the next total-workout
-/// milestone.
+/// milestone and a compact strip of earned Calibrated Foundry Plate tokens.
 class _MilestoneModule extends StatelessWidget {
-  final int totalWorkouts;
+  final MilestoneCollectionState state;
 
-  const _MilestoneModule({required this.totalWorkouts});
+  const _MilestoneModule({required this.state});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final target = nextWorkoutMilestone(totalWorkouts);
-    final left = target - totalWorkouts;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Next milestone', style: textTheme.titleMedium),
+    final totalWorkouts = state.totalWorkouts;
+    final target = state.nextTarget;
+    final left = state.workoutsRemaining;
+    final earnedTokens = state.earnedTokens;
+    final earnedCount = earnedTokens.length;
+    final latestTokens = earnedCount > 5
+        ? earnedTokens.sublist(earnedCount - 5)
+        : earnedTokens;
+    final overflowCount = earnedCount > 5 ? earnedCount - 5 : 0;
+
+    return Semantics(
+      button: true,
+      label: 'Open Milestone Vault',
+      child: AppCard(
+        onTap: () => context.push('/tokens'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Next milestone', style: textTheme.titleMedium),
+                ),
+                StatusBadge(
+                  '$target ${target == 1 ? 'workout' : 'workouts'}',
+                  icon: LucideIcons600.award,
+                  foreground: colors.tertiary,
+                  background: colors.tertiaryContainer,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('$totalWorkouts', style: AppText.metricHero),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'workouts logged',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: target == 0
+                    ? 0
+                    : (totalWorkouts / target).clamp(0.0, 1.0),
+                minHeight: 6,
+                color: colors.tertiary,
+                backgroundColor: colors.track,
               ),
-              StatusBadge(
-                '$target ${target == 1 ? 'workout' : 'workouts'}',
-                icon: LucideIcons600.award,
-                foreground: colors.tertiary,
-                background: colors.tertiaryContainer,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$left to go',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  'Vault ($earnedCount) ›',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            Divider(height: 24, color: colors.divider),
+            Text(
+              'Earned tokens',
+              style: textTheme.labelMedium?.copyWith(
+                color: colors.textSecondary,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text('$totalWorkouts', style: AppText.metricHero),
-              const SizedBox(width: 8),
+            ),
+            const SizedBox(height: 8),
+            if (earnedTokens.isEmpty)
               Text(
-                'workouts logged',
-                style: textTheme.bodyMedium?.copyWith(
+                'Finish 1 workout to mint Collar Pin',
+                style: textTheme.bodySmall?.copyWith(
                   color: colors.textSecondary,
                 ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final token in latestTokens)
+                    PlateTokenGraphic(
+                      spec: token.spec,
+                      size: 32,
+                      unlocked: true,
+                      useChampagneAccent: false,
+                    ),
+                  if (overflowCount > 0)
+                    Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '+$overflowCount',
+                            style: AppText.metricDelta.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: target == 0 ? 0 : totalWorkouts / target,
-              minHeight: 6,
-              color: colors.tertiary,
-              backgroundColor: colors.track,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$left to go',
-            style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

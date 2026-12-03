@@ -143,7 +143,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       (session) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                          session.dayName,
+                          session.programName != null &&
+                                  session.programName!.trim().isNotEmpty
+                              ? '${session.dayName} · ${session.programName!.trim()}'
+                              : session.dayName,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -404,12 +407,21 @@ class _SessionTile extends StatelessWidget {
                 children: [
                   Text(
                     session.dayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
-                    '${weekdayLabel(date)} · ${_timeLabel(date)}',
+                    [
+                      if (session.programName != null &&
+                          session.programName!.trim().isNotEmpty)
+                        session.programName!.trim(),
+                      '${weekdayLabel(date)} · ${_timeLabel(date)}',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
                       color: colors.textSecondary,
                     ),

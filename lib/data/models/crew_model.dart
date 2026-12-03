@@ -1,7 +1,36 @@
 /// Models and pure analytics helpers for Async Friends Groups (Training Crew).
 library;
 
+import 'dart:math' as math;
+
 import '../database/app_database.dart';
+import 'milestone_token.dart';
+
+List<int> _parseMilestones(dynamic raw) {
+  if (raw is! List) return const [];
+  final result = <int>{};
+  for (final item in raw) {
+    if (item is num) {
+      final value = item.toInt();
+      if (isWorkoutMilestone(value)) result.add(value);
+    }
+  }
+  return result.toList()..sort();
+}
+
+int? _parseUnlockedMilestone(dynamic raw) {
+  if (raw is! num) return null;
+  final value = raw.toInt();
+  return isWorkoutMilestone(value) ? value : null;
+}
+
+List<int> _sanitizeMilestones(Iterable<int> values) {
+  final result = <int>{
+    for (final v in values)
+      if (isWorkoutMilestone(v)) v,
+  };
+  return result.toList()..sort();
+}
 
 /// Broad workout category so friends running completely different routines
 /// (lifting, running, mobility, sport conditioning) render cleanly in one feed.
@@ -110,6 +139,8 @@ class CrewMember {
   final String displayName;
   final String role;
   final DateTime joinedAt;
+  final int totalWorkouts;
+  final List<int> earnedMilestones;
 
   const CrewMember({
     required this.groupId,
@@ -117,9 +148,22 @@ class CrewMember {
     required this.displayName,
     required this.role,
     required this.joinedAt,
+    this.totalWorkouts = 0,
+    this.earnedMilestones = const [],
   });
 
   bool get isOwner => role == 'owner';
+
+  /// Sorted, unique valid workout milestones for this member.
+  List<int> get effectiveMilestones {
+    final validEarned = _sanitizeMilestones(earnedMilestones);
+    if (validEarned.isNotEmpty) return validEarned;
+    return milestonesReachedForCount(totalWorkouts);
+  }
+
+  /// Highest earned milestone workout count, or `null` if none unlocked.
+  int? get highestMilestone =>
+      effectiveMilestones.isEmpty ? null : effectiveMilestones.last;
 
   /// Two-letter monogram for avatar discs.
   String get initials {
@@ -136,12 +180,29 @@ class CrewMember {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  CrewMember copyWith({
+    String? displayName,
+    String? role,
+    int? totalWorkouts,
+    List<int>? earnedMilestones,
+  }) => CrewMember(
+    groupId: groupId,
+    userId: userId,
+    displayName: displayName ?? this.displayName,
+    role: role ?? this.role,
+    joinedAt: joinedAt,
+    totalWorkouts: totalWorkouts ?? this.totalWorkouts,
+    earnedMilestones: earnedMilestones ?? this.earnedMilestones,
+  );
+
   factory CrewMember.fromJson(Map<String, dynamic> json) => CrewMember(
     groupId: json['group_id'] as String,
     userId: json['user_id'] as String,
     displayName: json['display_name'] as String,
     role: json['role'] as String? ?? 'member',
     joinedAt: DateTime.parse(json['joined_at'] as String),
+    totalWorkouts: (json['total_workouts'] as num?)?.toInt() ?? 0,
+    earnedMilestones: _parseMilestones(json['earned_milestones']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -150,6 +211,8 @@ class CrewMember {
     'display_name': displayName,
     'role': role,
     'joined_at': joinedAt.toIso8601String(),
+    'total_workouts': totalWorkouts,
+    'earned_milestones': effectiveMilestones,
   };
 }
 
@@ -194,6 +257,9 @@ class CrewActivity {
   final int streakDays;
   final DateTime finishedAt;
   final List<CrewReaction> reactions;
+  final int totalWorkouts;
+  final List<int> earnedMilestones;
+  final int? unlockedMilestone;
 
   const CrewActivity({
     required this.id,
@@ -212,6 +278,9 @@ class CrewActivity {
     required this.streakDays,
     required this.finishedAt,
     this.reactions = const [],
+    this.totalWorkouts = 0,
+    this.earnedMilestones = const [],
+    this.unlockedMilestone,
   });
 
   int reactionCount(String emoji) =>
@@ -221,7 +290,12 @@ class CrewActivity {
       currentUserId != null &&
       reactions.any((r) => r.emoji == emoji && r.userId == currentUserId);
 
-  CrewActivity copyWith({List<CrewReaction>? reactions}) => CrewActivity(
+  CrewActivity copyWith({
+    List<CrewReaction>? reactions,
+    int? totalWorkouts,
+    List<int>? earnedMilestones,
+    int? unlockedMilestone,
+  }) => CrewActivity(
     id: id,
     groupId: groupId,
     userId: userId,
@@ -238,6 +312,9 @@ class CrewActivity {
     streakDays: streakDays,
     finishedAt: finishedAt,
     reactions: reactions ?? this.reactions,
+    totalWorkouts: totalWorkouts ?? this.totalWorkouts,
+    earnedMilestones: earnedMilestones ?? this.earnedMilestones,
+    unlockedMilestone: unlockedMilestone ?? this.unlockedMilestone,
   );
 
   factory CrewActivity.fromJson(
@@ -267,27 +344,39 @@ class CrewActivity {
       streakDays: json['streak_days'] as int? ?? 0,
       finishedAt: DateTime.parse(json['finished_at'] as String),
       reactions: resolvedReactions,
+      totalWorkouts: (json['total_workouts'] as num?)?.toInt() ?? 0,
+      earnedMilestones: _parseMilestones(json['earned_milestones']),
+      unlockedMilestone: _parseUnlockedMilestone(json['unlocked_milestone']),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'group_id': groupId,
-    'user_id': userId,
-    'local_session_id': localSessionId,
-    'display_name': displayName,
-    'program_name': programName,
-    'day_name': dayName,
-    'workout_kind': workoutKind.wireValue,
-    'duration_minutes': durationMinutes,
-    'total_sets': totalSets,
-    'total_volume_kg': totalVolumeKg,
-    'distance_meters': distanceMeters,
-    'top_lift_summary': topLiftSummary,
-    'streak_days': streakDays,
-    'finished_at': finishedAt.toIso8601String(),
-    'reactions': [for (final r in reactions) r.toJson()],
-  };
+  Map<String, dynamic> toJson() {
+    final validUnlocked =
+        unlockedMilestone != null && isWorkoutMilestone(unlockedMilestone!)
+        ? unlockedMilestone
+        : null;
+    return {
+      'id': id,
+      'group_id': groupId,
+      'user_id': userId,
+      'local_session_id': localSessionId,
+      'display_name': displayName,
+      'program_name': programName,
+      'day_name': dayName,
+      'workout_kind': workoutKind.wireValue,
+      'duration_minutes': durationMinutes,
+      'total_sets': totalSets,
+      'total_volume_kg': totalVolumeKg,
+      'distance_meters': distanceMeters,
+      'top_lift_summary': topLiftSummary,
+      'streak_days': streakDays,
+      'finished_at': finishedAt.toIso8601String(),
+      'reactions': [for (final r in reactions) r.toJson()],
+      'total_workouts': totalWorkouts,
+      'earned_milestones': _sanitizeMilestones(earnedMilestones),
+      'unlocked_milestone': validUnlocked,
+    };
+  }
 }
 
 /// Compact workout summary persisted in the local `GroupSyncOutbox` table
@@ -304,6 +393,9 @@ class WorkoutActivityPayload {
   final String? topLiftSummary;
   final int streakDays;
   final DateTime finishedAt;
+  final int totalWorkouts;
+  final List<int> earnedMilestones;
+  final int? unlockedMilestone;
 
   const WorkoutActivityPayload({
     required this.localSessionId,
@@ -317,6 +409,9 @@ class WorkoutActivityPayload {
     this.topLiftSummary,
     required this.streakDays,
     required this.finishedAt,
+    this.totalWorkouts = 0,
+    this.earnedMilestones = const [],
+    this.unlockedMilestone,
   });
 
   /// Builds a routine-agnostic summary from a finished local session and its
@@ -326,6 +421,9 @@ class WorkoutActivityPayload {
     required List<ExerciseLog> logs,
     required String programName,
     required int streakDays,
+    int totalWorkouts = 0,
+    List<int> earnedMilestones = const [],
+    int? unlockedMilestone,
   }) {
     final finishedAt = session.finishedAt ?? DateTime.now();
     final durationMinutes = finishedAt
@@ -381,6 +479,12 @@ class WorkoutActivityPayload {
       topLiftSummary = '$topLiftName · $formattedWeight kg';
     }
 
+    final sanitizedMilestones = _sanitizeMilestones(earnedMilestones);
+    final validUnlocked =
+        unlockedMilestone != null && isWorkoutMilestone(unlockedMilestone)
+        ? unlockedMilestone
+        : null;
+
     return WorkoutActivityPayload(
       localSessionId: session.id,
       programName: programName,
@@ -393,22 +497,34 @@ class WorkoutActivityPayload {
       topLiftSummary: topLiftSummary,
       streakDays: streakDays,
       finishedAt: finishedAt,
+      totalWorkouts: totalWorkouts,
+      earnedMilestones: sanitizedMilestones,
+      unlockedMilestone: validUnlocked,
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'localSessionId': localSessionId,
-    'programName': programName,
-    'dayName': dayName,
-    'workoutKind': workoutKind.wireValue,
-    'durationMinutes': durationMinutes,
-    'totalSets': totalSets,
-    'totalVolumeKg': totalVolumeKg,
-    'distanceMeters': distanceMeters,
-    'topLiftSummary': topLiftSummary,
-    'streakDays': streakDays,
-    'finishedAt': finishedAt.toIso8601String(),
-  };
+  Map<String, dynamic> toJson() {
+    final validUnlocked =
+        unlockedMilestone != null && isWorkoutMilestone(unlockedMilestone!)
+        ? unlockedMilestone
+        : null;
+    return {
+      'localSessionId': localSessionId,
+      'programName': programName,
+      'dayName': dayName,
+      'workoutKind': workoutKind.wireValue,
+      'durationMinutes': durationMinutes,
+      'totalSets': totalSets,
+      'totalVolumeKg': totalVolumeKg,
+      'distanceMeters': distanceMeters,
+      'topLiftSummary': topLiftSummary,
+      'streakDays': streakDays,
+      'finishedAt': finishedAt.toIso8601String(),
+      'totalWorkouts': totalWorkouts,
+      'earnedMilestones': _sanitizeMilestones(earnedMilestones),
+      'unlockedMilestone': validUnlocked,
+    };
+  }
 
   factory WorkoutActivityPayload.fromJson(Map<String, dynamic> json) =>
       WorkoutActivityPayload(
@@ -423,6 +539,9 @@ class WorkoutActivityPayload {
         topLiftSummary: json['topLiftSummary'] as String?,
         streakDays: json['streakDays'] as int? ?? 0,
         finishedAt: DateTime.parse(json['finishedAt'] as String),
+        totalWorkouts: (json['totalWorkouts'] as num?)?.toInt() ?? 0,
+        earnedMilestones: _parseMilestones(json['earnedMilestones']),
+        unlockedMilestone: _parseUnlockedMilestone(json['unlockedMilestone']),
       );
 }
 
@@ -435,6 +554,8 @@ class WeeklyCrewStanding {
   final int sessionsThisWeek;
   final int latestStreak;
   final DateTime? lastActivityAt;
+  final int totalWorkouts;
+  final List<int> earnedMilestones;
 
   const WeeklyCrewStanding({
     required this.member,
@@ -442,7 +563,12 @@ class WeeklyCrewStanding {
     required this.sessionsThisWeek,
     required this.latestStreak,
     this.lastActivityAt,
+    this.totalWorkouts = 0,
+    this.earnedMilestones = const [],
   });
+
+  int? get highestMilestone =>
+      earnedMilestones.isEmpty ? null : earnedMilestones.last;
 }
 
 /// Computes weekly consistency standings for [members] from [activities].
@@ -450,6 +576,9 @@ List<WeeklyCrewStanding> computeWeeklyStandings({
   required List<CrewMember> members,
   required List<CrewActivity> activities,
   required DateTime now,
+  String? currentUserId,
+  int? currentUserTotalWorkouts,
+  List<int>? currentUserMilestones,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final weekStart = today.subtract(Duration(days: today.weekday - 1));
@@ -461,13 +590,46 @@ List<WeeklyCrewStanding> computeWeeklyStandings({
 
     final trainedWeekdays = <int>{};
     var sessionsThisWeek = 0;
+    var resolvedTotalWorkouts = member.totalWorkouts;
+    final milestoneSet = <int>{
+      ...member.effectiveMilestones,
+      ...milestonesReachedForCount(member.totalWorkouts),
+    };
+
     for (final activity in mine) {
       final local = activity.finishedAt.toLocal();
       if (!local.isBefore(weekStart)) {
         sessionsThisWeek++;
         trainedWeekdays.add(local.weekday);
       }
+      resolvedTotalWorkouts = math.max(
+        resolvedTotalWorkouts,
+        activity.totalWorkouts,
+      );
+      milestoneSet.addAll(activity.earnedMilestones.where(isWorkoutMilestone));
+      milestoneSet.addAll(milestonesReachedForCount(activity.totalWorkouts));
+      final unlocked = activity.unlockedMilestone;
+      if (unlocked != null && isWorkoutMilestone(unlocked)) {
+        milestoneSet.add(unlocked);
+      }
     }
+
+    if (currentUserId != null && member.userId == currentUserId) {
+      if (currentUserTotalWorkouts != null) {
+        resolvedTotalWorkouts = math.max(
+          resolvedTotalWorkouts,
+          currentUserTotalWorkouts,
+        );
+        milestoneSet.addAll(
+          milestonesReachedForCount(currentUserTotalWorkouts),
+        );
+      }
+      if (currentUserMilestones != null) {
+        milestoneSet.addAll(currentUserMilestones.where(isWorkoutMilestone));
+      }
+    }
+
+    final resolvedMilestones = milestoneSet.toList()..sort();
 
     standings.add(
       WeeklyCrewStanding(
@@ -476,6 +638,8 @@ List<WeeklyCrewStanding> computeWeeklyStandings({
         sessionsThisWeek: sessionsThisWeek,
         latestStreak: mine.isEmpty ? 0 : mine.first.streakDays,
         lastActivityAt: mine.isEmpty ? null : mine.first.finishedAt,
+        totalWorkouts: resolvedTotalWorkouts,
+        earnedMilestones: resolvedMilestones,
       ),
     );
   }

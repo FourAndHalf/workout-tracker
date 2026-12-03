@@ -19,7 +19,7 @@ import 'router.dart';
 class AppStartupConfig {
   final bool needsRestoreCheck;
   final ThemeMode themeMode;
-  final String selectedProgramId;
+  final String? selectedProgramId;
 
   const AppStartupConfig({
     required this.needsRestoreCheck,
@@ -28,26 +28,32 @@ class AppStartupConfig {
   });
 }
 
-Future<AppStartupConfig> loadAppStartupConfig() async {
+Future<AppStartupConfig> loadAppStartupConfig({
+  ProgramRepository? programRepository,
+}) async {
   try {
     final preferences = await SharedPreferences.getInstance().timeout(
       const Duration(seconds: 3),
     );
+    final selectedProgramId = programRepository != null
+        ? await programRepository.reconcileLegacyInstallIfNeeded(
+            preferences,
+            selectedProgramKey: selectedProgramPreferenceKey,
+          )
+        : preferences.getString(selectedProgramPreferenceKey);
     return AppStartupConfig(
       needsRestoreCheck:
           !(preferences.getBool(BackupRepository.firstLaunchRestoreCheckKey) ??
               false),
       themeMode: parseThemeMode(preferences.getString(themeModePreferenceKey)),
-      selectedProgramId:
-          preferences.getString(selectedProgramPreferenceKey) ??
-          ProgramRepository.defaultProgramId,
+      selectedProgramId: selectedProgramId,
     );
   } catch (_) {
     // A platform preference failure must not keep Android's native splash up.
     return const AppStartupConfig(
       needsRestoreCheck: false,
       themeMode: ThemeMode.dark,
-      selectedProgramId: ProgramRepository.defaultProgramId,
+      selectedProgramId: null,
     );
   }
 }
@@ -139,6 +145,7 @@ class _ConfiguredFitnessTrackerAppState
     extends ConsumerState<_ConfiguredFitnessTrackerApp>
     with WidgetsBindingObserver {
   late bool _needsRestoreCheck = widget.needsRestoreCheck;
+  bool _reconciledThisSession = false;
   StreamSubscription<bool>? _connectivitySub;
 
   @override
@@ -153,7 +160,36 @@ class _ConfiguredFitnessTrackerAppState
             unawaited(_onConnectivityRestored());
           }
         });
+    if (!_needsRestoreCheck) {
+      unawaited(_reconcileLegacyInstall());
+    }
     unawaited(_flushCrewOutbox());
+  }
+
+  Future<void> _reconcileLegacyInstall() async {
+    if (_reconciledThisSession) return;
+    _reconciledThisSession = true;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final repo = ref.read(programRepositoryProvider);
+      final reconciledId = await repo.reconcileLegacyInstallIfNeeded(
+        preferences,
+        selectedProgramKey: selectedProgramPreferenceKey,
+      );
+      if (!mounted || reconciledId == null) return;
+      final currentSelected = ref.read(selectedProgramIdProvider);
+      if (currentSelected != reconciledId) {
+        await ref
+            .read(selectedProgramIdProvider.notifier)
+            .select(reconciledId);
+      }
+      ref.invalidate(availableProgramsProvider);
+      ref.invalidate(currentProgramProvider);
+      ref.invalidate(trackProgressProvider);
+      ref.invalidate(nextWorkoutDayProvider);
+    } catch (_) {
+      // Keep startup resilient if preferences or DB are unavailable.
+    }
   }
 
   @override
@@ -203,7 +239,10 @@ class _ConfiguredFitnessTrackerAppState
         themeMode: themeMode,
         debugShowCheckedModeBanner: false,
         home: RestoreGateScreen(
-          onDone: () => setState(() => _needsRestoreCheck = false),
+          onDone: () {
+            setState(() => _needsRestoreCheck = false);
+            unawaited(_reconcileLegacyInstall());
+          },
         ),
       );
     }

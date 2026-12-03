@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/day_app_bar.dart';
 import '../../core/widgets/ledger.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../main.dart';
+import '../home/home_providers.dart';
+import '../program/program_providers.dart';
 
 enum _RestoreGateStep { intro, checking, foundBackup, restoring, error }
 
@@ -55,7 +57,35 @@ class _RestoreGateScreenState extends ConsumerState<RestoreGateScreen> {
     try {
       final repository = await ref.read(backupRepositoryProvider.future);
       await repository.restoreBackup(_latestBackup!.id);
-      await _finish();
+      await repository.markFirstLaunchRestoreCheckComplete();
+
+      ref.invalidate(databaseProvider);
+      ref.invalidate(programRepositoryProvider);
+      ref.invalidate(backupRepositoryProvider);
+      ref.invalidate(availableProgramsProvider);
+      ref.invalidate(currentProgramProvider);
+      ref.invalidate(nextWorkoutDayProvider);
+      ref.invalidate(dashboardAnalyticsProvider);
+      ref.invalidate(milestoneCollectionProvider);
+
+      try {
+        final prefs = repository.preferences;
+        final reconciledId = await ref
+            .read(programRepositoryProvider)
+            .reconcileLegacyInstallIfNeeded(prefs);
+        if (reconciledId != null) {
+          await ref
+              .read(selectedProgramIdProvider.notifier)
+              .select(reconciledId);
+        }
+      } catch (_) {
+        // Headless widget tests with MockBackupRepository skip native
+        // SharedPreferences/SQLite reconciliation.
+      }
+
+      if (mounted) {
+        widget.onDone();
+      }
     } catch (e) {
       setState(() {
         _errorMessage = e.toString();

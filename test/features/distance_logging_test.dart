@@ -188,7 +188,10 @@ void main() {
     addTearDown(db.close);
     await _openPrograms(tester, db);
 
-    await tester.tap(find.widgetWithText(AppCard, 'Rest'));
+    final restCard = find.widgetWithText(AppCard, 'Rest');
+    await tester.ensureVisible(restCard);
+    await tester.pumpAndSettle();
+    await tester.tap(restCard);
     await _settle(tester);
 
     expect(find.text('Rest day'), findsOneWidget);
