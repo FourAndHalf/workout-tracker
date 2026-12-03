@@ -68,14 +68,23 @@ class MainActivity : FlutterActivity() {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val active = cm.activeNetwork ?: return false
             val capabilities = cm.getNetworkCapabilities(active) ?: return false
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            hasUsableInternet(capabilities)
         } else {
             @Suppress("DEPRECATION")
             val activeInfo = cm.activeNetworkInfo
             @Suppress("DEPRECATION")
             activeInfo != null && activeInfo.isConnected
         }
+    }
+
+    private fun hasUsableInternet(capabilities: NetworkCapabilities): Boolean {
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+            return false
+        }
+        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
     }
 
     private fun registerNetworkMonitor() {
@@ -91,14 +100,7 @@ class MainActivity : FlutterActivity() {
                 network: Network,
                 networkCapabilities: NetworkCapabilities
             ) {
-                val hasInternet =
-                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                val isValidated = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                } else {
-                    true
-                }
-                emitOnlineState((hasInternet && isValidated) || isCurrentlyOnline())
+                emitOnlineState(hasUsableInternet(networkCapabilities) || isCurrentlyOnline())
             }
 
             override fun onLost(network: Network) {
