@@ -11,7 +11,6 @@ import '../../core/widgets/day_app_bar.dart';
 import '../../core/widgets/ledger.dart';
 import '../../services/home_widget_service.dart';
 import '../crew/crew_providers.dart';
-import '../crew/widgets/home_crew_card.dart';
 import '../program/program_providers.dart';
 import '../workout/providers/active_workout_session_notifier.dart';
 import '../workout/start_workout.dart';
@@ -66,6 +65,8 @@ class HomeScreen extends ConsumerWidget {
                   trainedToday: analytics.value?.trainedToday ?? false,
                 ),
                 const SizedBox(height: 14),
+                _QuoteCard(quote: quote),
+                const SizedBox(height: 14),
                 analytics.when(
                   loading: () => const SizedBox(
                     height: 160,
@@ -75,10 +76,6 @@ class HomeScreen extends ConsumerWidget {
                       const _AnalyticsMessage('Analytics unavailable'),
                   data: (data) => DashboardStats(data: data, now: now),
                 ),
-                const SizedBox(height: 14),
-                const HomeCrewCard(),
-                const SizedBox(height: 14),
-                _QuoteCard(quote: quote),
               ],
             ),
           ),
@@ -198,26 +195,50 @@ class _TodayCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: MicroLabel(eyebrow, color: colors.textMuted)),
-              if (resuming)
-                StatusBadge(
-                  'Live',
-                  icon: LucideIcons600.circle,
-                  foreground: colors.info,
-                  background: colors.infoContainer,
-                )
-              else if (trainedToday)
-                StatusBadge(
-                  'Trained today',
-                  icon: LucideIcons600.check,
-                  foreground: colors.success,
-                  background: colors.successContainer,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: MicroLabel(eyebrow, color: colors.textMuted),
+                        ),
+                        if (resuming) ...[
+                          const SizedBox(width: 8),
+                          StatusBadge(
+                            'Live',
+                            icon: LucideIcons600.circle,
+                            foreground: colors.info,
+                            background: colors.infoContainer,
+                          ),
+                        ] else if (trainedToday) ...[
+                          const SizedBox(width: 8),
+                          StatusBadge(
+                            'Trained today',
+                            icon: LucideIcons600.check,
+                            foreground: colors.success,
+                            background: colors.successContainer,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(title, style: textTheme.displayMedium),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 10),
+              RoundIconButton(
+                icon: LucideIcons600.users,
+                tooltip: 'Training Crew',
+                size: 54,
+                onPressed: () => context.push('/crew'),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(title, style: textTheme.displayMedium),
           if (details != null) ...[
             const SizedBox(height: 6),
             Text(

@@ -41,10 +41,11 @@ void main() {
     );
     expect(find.byIcon(LucideIcons600.music), findsOneWidget);
     expect(find.byIcon(LucideIcons600.settings), findsOneWidget);
+    expect(find.byIcon(LucideIcons600.users), findsOneWidget);
     expect(find.byIcon(LucideIcons600.play), findsOneWidget);
     expect(find.text('Start workout'), findsOneWidget);
-    expect(find.text('This week'), findsOneWidget);
-    expect(find.text('Training volume', skipOffstage: false), findsOneWidget);
+    expect(find.text('This week'), findsNothing);
+    expect(find.text('Training volume', skipOffstage: false), findsNothing);
     expect(find.text('Consistency', skipOffstage: false), findsOneWidget);
     expect(find.text('Personal records', skipOffstage: false), findsOneWidget);
     expect(find.text('Next milestone', skipOffstage: false), findsOneWidget);
@@ -52,6 +53,13 @@ void main() {
       find.byIcon(LucideIcons600.quote, skipOffstage: false),
       findsOneWidget,
     );
+
+    // Quote card sits directly below Today's session and above Streak KPI.
+    final startRect = tester.getRect(find.text('Start workout'));
+    final quoteRect = tester.getRect(find.byIcon(LucideIcons600.quote));
+    final streakRect = tester.getRect(find.text('Streak'));
+    expect(quoteRect.top, greaterThan(startRect.bottom));
+    expect(streakRect.top, greaterThan(quoteRect.bottom));
   });
 
   testWidgets('every KPI sits whole on a phone-width screen', (tester) async {
@@ -70,11 +78,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    for (final label in ['Streak', 'Sessions', 'Volume', 'Sets']) {
+    for (final label in ['Streak', 'Sessions']) {
       final rect = tester.getRect(find.text(label));
       expect(rect.left, greaterThanOrEqualTo(0), reason: label);
       expect(rect.right, lessThanOrEqualTo(390), reason: label);
     }
+    expect(find.text('Volume'), findsNothing);
+    expect(find.text('Sets'), findsNothing);
   });
 
   test('greetingFor follows the time of day', () {
