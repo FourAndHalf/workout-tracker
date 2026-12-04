@@ -9,6 +9,19 @@ import 'package:fitness_tracker/services/crew_service.dart';
 import 'package:fitness_tracker/services/crew_sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _ThrowingCrewService extends InMemoryCrewService {
+  Object? errorToThrow;
+
+  _ThrowingCrewService({super.initialUserId});
+
+  @override
+  Future<String> ensureSignedIn() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return super.ensureSignedIn();
+  }
+}
 
 void main() {
   late AppDatabase db;
@@ -230,5 +243,49 @@ void main() {
     expect(notifier.state.activities, hasLength(1));
     expect((await cacheRepo.getGroups()).map((g) => g.id), [group.id]);
     notifier.dispose();
+  });
+
+  test('online non-offline auth/server errors do not mark CrewState as offline', () async {
+    final throwingService = _ThrowingCrewService(initialUserId: 'user-alex')
+      ..errorToThrow = const AuthException('Anonymous sign-ins are disabled');
+    final localSync = CrewSyncService(
+      db: db,
+      crewService: throwingService,
+      cacheRepo: cacheRepo,
+      connectivityMonitor: connectivity,
+    );
+    addTearDown(localSync.dispose);
+
+    final notifier = CrewNotifier(
+      throwingService,
+      localSync,
+      cacheRepo,
+      connectivity,
+      autoLoad: false,
+    );
+    addTearDown(notifier.dispose);
+
+    await notifier.load();
+    expect(notifier.state.isLoading, isFalse);
+    expect(notifier.state.isOffline, isFalse);
+    expect(
+      notifier.state.errorMessage,
+      "Couldn't verify your session right now. Please try again.",
+    );
+
+    // HTTP 5xx AuthRetryableFetchException with statusCode is a server error, not offline.
+    expect(
+      isOfflineCrewError(
+        AuthRetryableFetchException(message: 'Internal error', statusCode: '500'),
+      ),
+      isFalse,
+    );
+    // Transport-level AuthRetryableFetchException without statusCode is offline.
+    expect(
+      isOfflineCrewError(
+        AuthRetryableFetchException(message: 'Connection failed'),
+      ),
+      isTrue,
+    );
   });
 }

@@ -13,6 +13,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FailingAuthCrewService extends InMemoryCrewService {
+  _FailingAuthCrewService({super.initialUserId});
+
+  @override
+  Future<String> ensureSignedIn() =>
+      Future.error(const AuthException('Anonymous sign-ins are disabled'));
+}
 
 void main() {
   late AppDatabase db;
@@ -130,6 +139,34 @@ void main() {
         "You're offline. Connect to the internet to create or join a crew.",
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('empty crew screen shows server error instead of offline notice when online', (
+    tester,
+  ) async {
+    final failingService = _FailingAuthCrewService(initialUserId: 'user-me');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          crewServiceProvider.overrideWithValue(failingService),
+          connectivityMonitorProvider.overrideWithValue(connectivity),
+        ],
+        child: MaterialApp(theme: AppTheme.lightTheme, home: const CrewScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text("Couldn't verify your session right now. Please try again."),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        "You're offline. Connect to the internet to create or join a crew.",
+      ),
+      findsNothing,
     );
   });
 

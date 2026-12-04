@@ -33,12 +33,25 @@ abstract final class SupabaseBootstrap {
   static Future<SupabaseClient>? _pendingInit;
   static bool _initialized = false;
 
+  static SupabaseClient? _existingClientOrNull() {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static SupabaseClient? get clientOrNull =>
-      _initialized ? Supabase.instance.client : null;
+      _initialized ? Supabase.instance.client : _existingClientOrNull();
 
   static Future<SupabaseClient> ensureInitialized() {
     if (_initialized) {
       return Future.value(Supabase.instance.client);
+    }
+    final existing = _existingClientOrNull();
+    if (existing != null) {
+      _initialized = true;
+      return Future.value(existing);
     }
     final pending = _pendingInit;
     if (pending != null) return pending;
@@ -50,7 +63,7 @@ abstract final class SupabaseBootstrap {
     final future = Supabase.initialize(
       url: CrewConfig.supabaseUrl,
       publishableKey: CrewConfig.supabaseAnonKey,
-    ).timeout(const Duration(seconds: 4)).then((instance) {
+    ).then((instance) {
       _initialized = true;
       return instance.client;
     }).whenComplete(() {
@@ -176,7 +189,9 @@ void main() async {
   registerThirdPartyLicenses();
   if (CrewConfig.isConfigured) {
     try {
-      await SupabaseBootstrap.ensureInitialized();
+      await SupabaseBootstrap.ensureInitialized().timeout(
+        const Duration(seconds: 4),
+      );
     } catch (_) {
       // Offline or misconfigured backend must never block app launch.
     }

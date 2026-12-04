@@ -54,7 +54,10 @@ class CrewOfflineException extends CrewException {
 bool isOfflineCrewError(Object error) {
   if (error is CrewOfflineException) return true;
   if (error is SocketException || error is TimeoutException) return true;
-  if (error is AuthRetryableFetchException) return true;
+  if (error is AuthRetryableFetchException) {
+    final code = error.statusCode?.trim() ?? '';
+    return code.isEmpty;
+  }
   if (error.runtimeType.toString() == 'ClientException') return true;
 
   final text = error.toString().toLowerCase();
