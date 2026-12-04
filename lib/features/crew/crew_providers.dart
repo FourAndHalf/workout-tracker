@@ -469,11 +469,13 @@ class CrewNotifier extends StateNotifier<CrewState> {
       final remKeys = {
         for (final r in remRows) crewReactionKey(r.activityId, r.emoji),
       };
+      final offline =
+          isOfflineCrewError(error) || !(await _connectivity.isOnline);
       if (!mounted || _selectionEpoch != loadEpoch) return;
       state = state.copyWith(
         isLoading: false,
         isSyncing: false,
-        isOffline: true,
+        isOffline: offline,
         pendingWorkoutCount: remWorkouts,
         pendingReactionCount: remReactions,
         pendingSyncCount: remWorkouts + remReactions,
@@ -552,10 +554,12 @@ class CrewNotifier extends StateNotifier<CrewState> {
         clearError: true,
       );
     } catch (error) {
+      final offline =
+          isOfflineCrewError(error) || !(await _connectivity.isOnline);
       if (!mounted || _selectionEpoch != epoch) return;
       state = state.copyWith(
         isSyncing: false,
-        isOffline: true,
+        isOffline: offline,
         isShowingCachedData: true,
         errorMessage: friendlyCrewError(error, action: 'load group activity'),
       );
