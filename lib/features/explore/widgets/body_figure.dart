@@ -72,6 +72,7 @@ class BodyFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = ExploreTokens.of(context);
     final box = viewport(view);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return AspectRatio(
       aspectRatio: box.width / box.height,
       child: LayoutBuilder(
@@ -91,16 +92,18 @@ class BodyFigure extends StatelessWidget {
             label:
                 '${view == 'front' ? 'Front' : 'Back'} view, $muscleId highlighted',
             child: AnimatedSwitcher(
-              duration: turnDuration,
+              duration: reduceMotion ? Duration.zero : turnDuration,
               layoutBuilder: (current, previous) => Stack(
                 fit: StackFit.expand,
                 children: [...previous, ?current],
               ),
-              transitionBuilder: (child, animation) => _Turn(
-                animation: animation,
-                incoming: child.key == ValueKey(view),
-                child: child,
-              ),
+              transitionBuilder: (child, animation) => reduceMotion
+                  ? child
+                  : _Turn(
+                      animation: animation,
+                      incoming: child.key == ValueKey(view),
+                      child: child,
+                    ),
               child: _FigureCanvas(
                 key: ValueKey(view),
                 view: view,
@@ -191,17 +194,39 @@ class _FigureCanvasState extends State<_FigureCanvas>
   static const _enter = Duration(milliseconds: 900);
   static const _glide = Duration(milliseconds: 480);
 
-  late final _ctrl = AnimationController(vsync: this, duration: _enter)
-    ..forward();
+  late final _ctrl = AnimationController(vsync: this, duration: _enter);
+  bool _started = false;
   bool _entering = true;
   String? _fromMuscle;
   String? _fromRegion;
   Offset? _fromAim;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _ctrl.value = 1.0;
+    } else {
+      _ctrl.forward();
+    }
+  }
+
+  @override
   void didUpdateWidget(_FigureCanvas old) {
     super.didUpdateWidget(old);
     if (old.muscleId == widget.muscleId && old.regionId == widget.regionId) {
+      return;
+    }
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _entering = false;
+      _fromMuscle = null;
+      _fromRegion = null;
+      _fromAim = null;
+      _ctrl.value = 1.0;
       return;
     }
     // Start the glide from wherever the target is right now, so a change
@@ -230,20 +255,22 @@ class _FigureCanvasState extends State<_FigureCanvas>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _ctrl,
-    builder: (context, _) => CustomPaint(
-      painter: _FigurePainter(
-        view: widget.view,
-        muscleId: widget.muscleId,
-        regionId: widget.regionId,
-        fromMuscle: _entering ? null : _fromMuscle,
-        fromRegion: _fromRegion,
-        fromAim: _entering ? null : _fromAim,
-        entering: _entering,
-        tokens: widget.tokens,
-        guides: widget.guides,
-        t: _eased,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) => CustomPaint(
+        painter: _FigurePainter(
+          view: widget.view,
+          muscleId: widget.muscleId,
+          regionId: widget.regionId,
+          fromMuscle: _entering ? null : _fromMuscle,
+          fromRegion: _fromRegion,
+          fromAim: _entering ? null : _fromAim,
+          entering: _entering,
+          tokens: widget.tokens,
+          guides: widget.guides,
+          t: _eased,
+        ),
       ),
     ),
   );

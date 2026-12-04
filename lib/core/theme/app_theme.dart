@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 
@@ -93,6 +94,23 @@ abstract final class AppText {
 class AppTheme {
   static ThemeData get darkTheme => _build(Brightness.dark, AppColors.dark);
   static ThemeData get lightTheme => _build(Brightness.light, AppColors.light);
+
+  /// Status and navigation bar colors/icons synchronized with [brightness].
+  static SystemUiOverlayStyle systemOverlayStyle(
+    Brightness brightness,
+    AppColors c,
+  ) {
+    final isDark = brightness == Brightness.dark;
+    final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarBrightness: brightness,
+      statusBarIconBrightness: iconBrightness,
+      systemNavigationBarColor: c.background,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: iconBrightness,
+    );
+  }
 
   static ThemeData _build(Brightness brightness, AppColors c) {
     const pill = StadiumBorder();
@@ -207,6 +225,7 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: c.background,
         surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: systemOverlayStyle(brightness, c),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,

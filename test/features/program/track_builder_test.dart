@@ -43,6 +43,15 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _scrollAndTap(WidgetTester tester, Finder finder) async {
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();
+  if (finder.evaluate().isEmpty) {
+    final scrollable = find.byType(Scrollable).first;
+    await tester.drag(scrollable, const Offset(0, 400));
+    await tester.pump();
+    if (finder.evaluate().isEmpty) {
+      await tester.drag(scrollable, const Offset(0, -800));
+      await tester.pump();
+    }
+  }
   await tester.ensureVisible(finder);
   await tester.pump();
   await tester.tap(finder);

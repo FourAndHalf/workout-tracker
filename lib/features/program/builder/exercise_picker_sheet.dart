@@ -267,15 +267,20 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.88,
       minChildSize: 0.55,
       maxChildSize: 0.95,
+      snap: true,
+      snapSizes: const [0.55, 0.88, 0.95],
       builder: (context, scrollController) {
         return Padding(
-          padding: EdgeInsets.only(bottom: keyboardBottom),
+          padding: EdgeInsets.only(
+            bottom: keyboardBottom > 0 ? keyboardBottom : safeBottom,
+          ),
           child: Column(
             children: [
               Padding(
