@@ -38,21 +38,23 @@ class SlidingSegmentedControl extends StatelessWidget {
           child: Stack(
             children: [
               Align(
-                alignment: Alignment(
-                  count > 1 ? -1 + 2 * position / (count - 1) : 0,
-                  0,
-                ),
+                alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: 1 / count,
                   heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? colors.barMuted
-                          : colors.raised,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: AppShadows.raised(
-                        Theme.of(context).brightness,
+                  child: RepaintBoundary(
+                    child: FractionalTranslation(
+                      translation: Offset(position, 0),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? colors.barMuted
+                              : colors.raised,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: AppShadows.raised(
+                            Theme.of(context).brightness,
+                          ),
+                        ),
                       ),
                     ),
                   ),

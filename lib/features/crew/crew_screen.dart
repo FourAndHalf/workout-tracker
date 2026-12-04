@@ -1642,6 +1642,7 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
             TextField(
               controller: _groupController,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               maxLength: 40,
               decoration: const InputDecoration(
                 labelText: 'Group name',
@@ -1653,6 +1654,10 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_submitting) _submit();
+              },
               maxLength: 30,
               decoration: const InputDecoration(
                 labelText: 'Your display name',
@@ -1772,6 +1777,9 @@ class _JoinGroupSheetState extends ConsumerState<_JoinGroupSheet> {
             TextField(
               controller: _codeController,
               textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.next,
               style: AppText.metricCard.copyWith(letterSpacing: 2),
               decoration: const InputDecoration(
                 labelText: 'Invite code',
@@ -1782,6 +1790,10 @@ class _JoinGroupSheetState extends ConsumerState<_JoinGroupSheet> {
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_submitting) _submit();
+              },
               maxLength: 30,
               decoration: const InputDecoration(
                 labelText: 'Your display name',

@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'core/widgets/app_logo.dart';
@@ -254,7 +256,13 @@ class _ConfiguredFitnessTrackerAppState
       themeMode: themeMode,
       routerConfig: appRouter,
       debugShowCheckedModeBanner: false,
-      builder: (context, child) => SplashReveal(child: child!),
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemOverlayStyle(theme.brightness, context.colors),
+          child: SplashReveal(child: child!),
+        );
+      },
     );
   }
 }

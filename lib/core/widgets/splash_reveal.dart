@@ -20,7 +20,8 @@ class _SplashRevealState extends State<SplashReveal>
   late final AnimationController _controller;
   late final Animation<double> _scale;
   late final Animation<double> _logoOpacity;
-  late final Animation<double> _fadeOut;
+  late final Animation<double> _backdropOpacity;
+  bool _started = false;
 
   static const _popEnd = 0.45; // pop-out finishes at 45% of the timeline
   static const _holdEnd = 0.65; // brief hold before fading
@@ -57,12 +58,26 @@ class _SplashRevealState extends State<SplashReveal>
       curve: Interval(0, _popEnd * 0.6, curve: Curves.easeOut),
     );
 
-    _fadeOut = CurvedAnimation(
-      parent: _controller,
-      curve: Interval(_holdEnd, 1.0, curve: Curves.easeIn),
+    _backdropOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Interval(_holdEnd, 1.0, curve: Curves.easeIn),
+      ),
     );
+  }
 
-    _controller.forward();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _controller.value = 1.0;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -82,14 +97,14 @@ class _SplashRevealState extends State<SplashReveal>
           builder: (context, child) {
             if (_controller.isCompleted) return const SizedBox.shrink();
             return IgnorePointer(
-              child: Opacity(
-                opacity: 1 - _fadeOut.value,
+              child: FadeTransition(
+                opacity: _backdropOpacity,
                 child: ColoredBox(
                   color: Colors.black,
                   child: Center(
-                    child: Opacity(
-                      opacity: _logoOpacity.value,
-                      child: Transform.scale(scale: _scale.value, child: child),
+                    child: FadeTransition(
+                      opacity: _logoOpacity,
+                      child: ScaleTransition(scale: _scale, child: child),
                     ),
                   ),
                 ),

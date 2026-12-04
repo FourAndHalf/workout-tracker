@@ -281,10 +281,18 @@ Future<void> showExerciseDetailSheet(
     builder: (context) => DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
+      minChildSize: 0.5,
       maxChildSize: 0.95,
+      snap: true,
+      snapSizes: const [0.55, 0.95],
       builder: (context, controller) => ListView(
         controller: controller,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (exercise.imageAssets.isNotEmpty) ...[
             ExercisePhotos(exercise: exercise),
@@ -338,11 +346,21 @@ class _RecommendationCardState extends State<RecommendationCard> {
     final pick = widget.pick;
     final exercise = widget.exercise;
     final accentBorder = widget.starred || _open;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final cardDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+    final expandDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    final fadeDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: cardDuration,
         decoration: BoxDecoration(
           color: _open
               ? tokens.accentContainer.withValues(alpha: 0.5)
@@ -359,7 +377,7 @@ class _RecommendationCardState extends State<RecommendationCard> {
           children: [
             // Opened: one large photo at the top, alternating start/finish.
             AnimatedSize(
-              duration: const Duration(milliseconds: 240),
+              duration: expandDuration,
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: _open && exercise.imageAssets.isNotEmpty
@@ -379,20 +397,17 @@ class _RecommendationCardState extends State<RecommendationCard> {
                   children: [
                     // The thumbnail tucks away while the large photo shows.
                     if (exercise.imageAssets.isNotEmpty)
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 180),
-                          opacity: _open ? 0 : 1,
-                          child: _open
-                              ? const SizedBox(height: 64)
-                              : Padding(
-                                  key: const Key('cardThumbnail'),
-                                  padding: const EdgeInsets.only(right: 14),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(
+                      AnimatedSwitcher(
+                        duration: fadeDuration,
+                        child: _open
+                            ? const SizedBox.shrink(
+                                key: ValueKey('thumbHidden'),
+                              )
+                            : Padding(
+                                key: const Key('cardThumbnail'),
+                                padding: const EdgeInsets.only(right: 14),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(
                                       AppRadius.sm + 2,
                                     ),
                                     child: SizedBox(
@@ -408,7 +423,6 @@ class _RecommendationCardState extends State<RecommendationCard> {
                                     ),
                                   ),
                                 ),
-                        ),
                       ),
                     Expanded(
                       child: Column(
@@ -465,7 +479,7 @@ class _RecommendationCardState extends State<RecommendationCard> {
                     ),
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 220),
+                      duration: cardDuration,
                       child: Icon(
                         LucideIcons600.chevronDown,
                         size: 20,
@@ -477,7 +491,7 @@ class _RecommendationCardState extends State<RecommendationCard> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 240),
+              duration: expandDuration,
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: _open

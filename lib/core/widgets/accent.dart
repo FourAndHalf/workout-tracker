@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'press_scale.dart';
 
 /// Shared building blocks for the coral accent (design/DESIGN.md › Colors ›
 /// Coral accent and › Components). Any screen can use them; they read the
@@ -54,31 +56,44 @@ class AccentChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.symmetric(
-            horizontal: dense ? 14 : 18,
-            vertical: dense ? 7 : 9,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? colors.primary : colors.raised,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
-            ),
-          ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontSize: dense ? 13 : 14,
-              color: selected ? colors.onPrimary : colors.textSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      child: PressScale(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: AnimatedContainer(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.symmetric(
+                horizontal: dense ? 14 : 18,
+                vertical: dense ? 7 : 9,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? colors.primary : colors.raised,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: selected ? colors.primary : colors.border,
+                ),
+              ),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: dense ? 13 : 14,
+                  color: selected ? colors.onPrimary : colors.textSecondary,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
             ),
           ),
         ),
@@ -103,6 +118,7 @@ class CompactToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -116,26 +132,40 @@ class CompactToggle extends StatelessWidget {
             Semantics(
               button: true,
               selected: i == index,
-              child: GestureDetector(
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  key: ValueKey('toggle-${labels[i].toLowerCase()}'),
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: i == index ? colors.raised : Colors.transparent,
-                    boxShadow: i == index
-                        ? AppShadows.raised(Theme.of(context).brightness)
-                        : null,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: MicroLabel(
-                    labels[i],
-                    size: 11,
-                    color: i == index ? colors.textPrimary : colors.textMuted,
+              child: PressScale(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 38),
+                  child: Center(
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: AnimatedContainer(
+                      key: ValueKey('toggle-${labels[i].toLowerCase()}'),
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: i == index ? colors.raised : Colors.transparent,
+                        boxShadow: i == index
+                            ? AppShadows.raised(Theme.of(context).brightness)
+                            : null,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: MicroLabel(
+                        labels[i],
+                        size: 11,
+                        color: i == index
+                            ? colors.textPrimary
+                            : colors.textMuted,
+                      ),
+                    ),
                   ),
                 ),
               ),
