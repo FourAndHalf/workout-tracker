@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/widgets/animated_tab_container.dart';
 import 'features/catalog/catalog_screen.dart';
 import 'features/catalog/catalog_track_detail_screen.dart';
 import 'features/crew/crew_screen.dart';
@@ -24,7 +25,13 @@ final appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/',
   routes: [
-    StatefulShellRoute.indexedStack(
+    StatefulShellRoute(
+      navigatorContainerBuilder: (context, navigationShell, children) {
+        return AnimatedTabContainer(
+          currentIndex: navigationShell.currentIndex,
+          children: children,
+        );
+      },
       builder: (context, state, navigationShell) {
         return MainNavigationScaffold(
           navigationShell: navigationShell,
@@ -131,9 +138,8 @@ final appRouter = GoRouter(
     GoRoute(
       parentNavigatorKey: _rootNavigatorKey,
       path: '/track-builder/:programId',
-      builder: (context, state) => TrackBuilderScreen(
-        programId: state.pathParameters['programId'],
-      ),
+      builder: (context, state) =>
+          TrackBuilderScreen(programId: state.pathParameters['programId']),
     ),
   ],
 );

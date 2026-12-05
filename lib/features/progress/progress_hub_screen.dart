@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/animated_tab_container.dart';
 import '../../core/widgets/sliding_segmented_control.dart';
 import '../../core/widgets/day_app_bar.dart';
 import '../history/history_screen.dart';
@@ -38,9 +39,10 @@ class _ProgressHubScreenState extends State<ProgressHubScreen> {
             ),
           ),
           Expanded(
-            // IndexedStack keeps each tab's scroll position and loaded data.
-            child: IndexedStack(
-              index: _tab.index,
+            // Keeps each tab's scroll position and loaded data while animating
+            // smoothly between Stats and History.
+            child: AnimatedTabContainer(
+              currentIndex: _tab.index,
               children: const [
                 ProgressScreen(embedded: true),
                 HistoryScreen(embedded: true),

@@ -38,10 +38,12 @@ void main() {
     // greeting instead.
     for (final tab in ['Programs', 'Explore', 'Progress', 'Nutrition']) {
       await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(DayAppBar), findsOneWidget, reason: tab);
     }
     await tester.tap(find.descendant(of: bar, matching: find.text('Home')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(DayAppBar), findsNothing);
     expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
