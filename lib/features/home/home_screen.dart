@@ -15,7 +15,9 @@ import '../program/program_providers.dart';
 import '../workout/providers/active_workout_session_notifier.dart';
 import '../workout/start_workout.dart';
 import 'home_providers.dart';
+import 'quote_icons.dart';
 import 'widgets/dashboard_stats.dart';
+import 'widgets/quote_card.dart';
 import '../../core/widgets/accent.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -35,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
                 now: now,
                 trainingDays: data.trainingDays,
                 quoteFor: dailyMotivationQuote,
+                iconFor: dailyQuoteIcon,
               ),
             )
             .ignore();
@@ -67,7 +70,7 @@ class HomeScreen extends ConsumerWidget {
                   trainedToday: analytics.value?.trainedToday ?? false,
                 ),
                 const SizedBox(height: 14),
-                _QuoteCard(quote: quote),
+                QuoteCard(quote: quote, icon: dailyQuoteIcon(now)),
                 const SizedBox(height: 14),
                 analytics.when(
                   loading: () => const SizedBox(
@@ -308,44 +311,6 @@ class _TodayCard extends ConsumerWidget {
                 ],
               ],
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuoteCard extends StatelessWidget {
-  final MotivationQuote quote;
-
-  const _QuoteCard({required this.quote});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    return AppCard(
-      flat: true,
-      color: colors.surface,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons600.quote, color: colors.textSecondary, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(quote.quote, style: textTheme.bodyMedium),
-                const SizedBox(height: 6),
-                Text(
-                  quote.source,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

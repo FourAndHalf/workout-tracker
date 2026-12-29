@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
@@ -15,47 +14,54 @@ import android.text.TextUtils
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.PathParser
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Pearl Ledger tokens the widget needs, from the app's light and dark palettes. */
+/** Paint and ink tokens the widget needs, from lib/core/theme/app_colors.dart. */
 private class Palette(
     val card: Int,
     val surface: Int,
     val border: Int,
-    val edge: Int,
+    /** `barMuted`: outlines of days not trained, visible against the card. */
+    val dotOutline: Int,
     val primary: Int,
     val onPrimary: Int,
     val text: Int,
     val secondary: Int,
-    /** Coral accent (design/DESIGN.md): today's ring, as on the Home tab. */
+    /** Coral accent (design/DESIGN.md): the short line and today's ring, as on the Home tab. */
     val accent: Int,
 )
 
 private val LIGHT = Palette(
-    card = 0xFFF1F1F3.toInt(), surface = 0xFFECECEE.toInt(), border = 0xFFDADADD.toInt(),
-    edge = 0xB3FFFFFF.toInt(), primary = 0xFF2A2A2D.toInt(), onPrimary = 0xFFFFFFFF.toInt(),
-    text = 0xFF1C1C1E.toInt(), secondary = 0xFF626267.toInt(),
+    card = 0xFFFFFFFF.toInt(), surface = 0xFFF2F1EE.toInt(), border = 0xFFE5E4E0.toInt(),
+    dotOutline = 0xFFD5D4CF.toInt(),
+    primary = 0xFF151515.toInt(), onPrimary = 0xFFFFFFFF.toInt(),
+    text = 0xFF151515.toInt(), secondary = 0xFF5C5C58.toInt(),
     accent = 0xFFE4572E.toInt(),
 )
 private val DARK = Palette(
-    card = 0xFF161618.toInt(), surface = 0xFF1C1C1F.toInt(), border = 0xFF2C2C30.toInt(),
-    edge = 0xFF2C2C30.toInt(), primary = 0xFFECECEE.toInt(), onPrimary = 0xFF161618.toInt(),
-    text = 0xFFECECEE.toInt(), secondary = 0xFFA0A0A6.toInt(),
+    card = 0xFF141416.toInt(), surface = 0xFF1C1C1F.toInt(), border = 0xFF26262A.toInt(),
+    dotOutline = 0xFF36363B.toInt(),
+    primary = 0xFFF2F2EF.toInt(), onPrimary = 0xFF141416.toInt(),
+    text = 0xFFF2F2EF.toInt(), secondary = 0xFFA6A6A2.toInt(),
     accent = 0xFFFF7A59.toInt(),
 )
 
-// Lucide "quote" and "check", drawn on a 24-unit grid.
-private const val QUOTE_RIGHT = "M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
-private const val QUOTE_LEFT = "M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+// Lucide "check", drawn on a 24-unit grid.
 private const val CHECK = "M20 6 9 17l-5-5"
 
-private const val RADIUS = 20f // AppRadius.lg
-private const val DOT = 32f
-private const val DOT_GAP_ABOVE = 8f
+private const val RADIUS = 24f
+private const val DOT = 26f
+private const val PAD_H = 20f
+private const val ICON_RIGHT = 22f
+/** Width kept clear of text on the right: the widest icon, its margin and a gap. */
+private const val ICON_COLUMN = 82f
+private const val RULE_WIDTH = 34f
+private const val RULE_HEIGHT = 2f
 
 /**
  * Paints the Home tab's quote card (and, for the 4x2 widget, the week dots) into a bitmap. RemoteViews can't load the bundled
- * JetBrains Mono as text, so the whole widget is drawn here with Home's sizes and colours and shown as one image.
+ * Geist as text or draw dots, so the whole widget is drawn here with Home's look (`quote_card.dart`) and shown as one image.
  */
 internal object QuoteCardRenderer {
     fun render(
@@ -64,6 +70,8 @@ internal object QuoteCardRenderer {
         heightDp: Float,
         quote: String,
         source: String,
+        /** `QuoteIcon.encoded`: rows of `#` dots joined by `/`, with a leading `^` to hang from the top edge. Empty for none. */
+        icon: String,
         /** Seven of done / today / missed / upcoming, or null for the quote card on its own. */
         states: List<String>?,
     ): Bitmap {
@@ -76,8 +84,8 @@ internal object QuoteCardRenderer {
         val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val canvas = Canvas(bitmap)
         canvas.scale(density, density)
-        val regular = ResourcesCompat.getFont(context, R.font.jetbrains_mono_regular) ?: Typeface.MONOSPACE
-        Painter(canvas, widthDp, heightDp, if (dark) DARK else LIGHT, regular).draw(quote, source, states)
+        val regular = ResourcesCompat.getFont(context, R.font.geist_regular) ?: Typeface.SANS_SERIF
+        Painter(canvas, widthDp, heightDp, if (dark) DARK else LIGHT, regular).draw(quote, source, icon, states)
         return bitmap
     }
 
@@ -88,75 +96,104 @@ internal object QuoteCardRenderer {
         val colors: Palette,
         val face: Typeface,
     ) {
-        fun draw(quote: String, source: String, states: List<String>?) {
-            if (states == null) {
-                quotePanel(RectF(0f, 0f, width, height), quote, source)
-                return
-            }
-            // The week module's card, with the quote panel inset and the dots beneath.
+        fun draw(quote: String, source: String, icon: String, states: List<String>?) {
             val rect = RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f)
             canvas.drawRoundRect(rect, RADIUS, RADIUS, fill(colors.card))
-            canvas.drawRoundRect(rect, RADIUS, RADIUS, stroke(colors.edge, 1f))
-            val inset = 8f
-            val dotsTop = height - inset - 2f - DOT
-            quotePanel(RectF(inset, inset, width - inset, dotsTop - DOT_GAP_ABOVE), quote, source)
+            canvas.drawRoundRect(rect, RADIUS, RADIUS, stroke(colors.border, 1f))
+            if (states == null) compact(quote, source, icon) else withWeek(quote, source, icon, states)
+        }
+
+        /** 4x1: quote and author centred, icon alongside. */
+        private fun compact(quote: String, source: String, icon: String) {
+            val pad = if (height < 64f) 6f else 12f
+            val text = fit(quote, source, 13f, 9f, height - 2 * pad)
+            drawText(text, (height - text.height) / 2)
+            val hanging = icon.startsWith("^")
+            val rows = iconRows(icon)
+            val pitch = pitch(rows, 2.6f, if (hanging) height - pad else height - 2 * pad)
+            drawIcon(rows, pitch, if (hanging) 0f else (height - rows.size * pitch) / 2)
+        }
+
+        /** 4x2: quote and author above a short coral line, then the week dots. */
+        private fun withWeek(quote: String, source: String, icon: String, states: List<String>) {
+            val tight = height < 150f
+            val pad = if (tight) 10f else 16f
+            val gap = if (tight) 8f else 14f
+            val dotsTop = height - pad - DOT
+            val ruleTop = dotsTop - gap - RULE_HEIGHT
+
+            // On a short widget the line gives way before the quote gets hard to read.
+            val ruled = fit(quote, source, 16f, 12f, ruleTop - gap + 2f - pad)
+            val text = if (ruled.fits) ruled else fit(quote, source, 16f, 9f, dotsTop - gap - pad)
+            if (ruled.fits) {
+                canvas.drawRect(PAD_H, ruleTop, PAD_H + RULE_WIDTH, ruleTop + RULE_HEIGHT, fill(colors.accent))
+            }
+            drawText(text, (if (ruled.fits) ruleTop - gap + 2f else dotsTop - gap) - text.height)
+
+            val rows = iconRows(icon)
+            val iconTop = if (icon.startsWith("^")) 0f else pad
+            drawIcon(rows, pitch(rows, 3.2f, dotsTop - gap - iconTop), iconTop)
             dots(states, dotsTop)
         }
 
-        private fun quotePanel(panel: RectF, quote: String, source: String) {
-            canvas.drawRoundRect(panel, RADIUS, RADIUS, fill(colors.surface))
-            val padH = 16f
-            val padV = if (panel.height() < 90f) 10f else 16f
-            val iconSize = 20f
-            val gap = 12f
-            val textLeft = panel.left + padH + iconSize + gap
-            val textWidth = panel.right - padH - textLeft
-            val availHeight = panel.height() - 2 * padV
+        private inner class Text(val quote: StaticLayout, val source: String, val size: Float, val fits: Boolean) {
+            // Home sets the author at 12 / 16 under a 16 quote, with a 4 gap.
+            val sourceSize = max(9f, size * 0.75f)
+            val sourceLine = sourceSize * 16f / 12f
+            val gap = size / 4f
+            val height = quote.height + gap + sourceLine
+        }
 
-            // Home uses 13 / 11 with 19 / 15 line heights and a 6 gap; shrink together until it fits.
-            var size = 13f
-            var layout: StaticLayout
-            var sourceLine: Float
-            var gapPx: Float
-            while (true) {
-                layout = quoteLayout(quote, size, textWidth, Int.MAX_VALUE)
-                sourceLine = 15f * size / 13f
-                gapPx = 6f * size / 13f
-                if (layout.height + gapPx + sourceLine <= availHeight || size <= 9f) break
+        /** The largest text from [from] down to [to] that fits [available], or [to] cut short with an ellipsis. */
+        private fun fit(quote: String, source: String, from: Float, to: Float, available: Float): Text {
+            val textWidth = width - PAD_H - ICON_COLUMN
+            var size = from
+            while (size >= to) {
+                val text = Text(quoteLayout(quote, size, textWidth, Int.MAX_VALUE), source, size, true)
+                if (text.height <= available) return text
                 size -= 0.5f
             }
-            if (layout.height + gapPx + sourceLine > availHeight) {
-                // Still too tall at the smallest size: keep as many lines as fit and end with an ellipsis.
-                val lineHeight = layout.height.toFloat() / layout.lineCount
-                val lines = max(1, ((availHeight - gapPx - sourceLine) / lineHeight).toInt())
-                layout = quoteLayout(quote, size, textWidth, lines)
-            }
-            val block = layout.height + gapPx + sourceLine
-            val top = panel.top + padV + max(0f, (availHeight - block) / 2)
+            val full = Text(quoteLayout(quote, to, textWidth, Int.MAX_VALUE), source, to, false)
+            val lineHeight = full.quote.height.toFloat() / full.quote.lineCount
+            val lines = max(1, ((available - full.gap - full.sourceLine) / lineHeight).toInt())
+            return Text(quoteLayout(quote, to, textWidth, lines), source, to, false)
+        }
 
-            drawQuoteIcon(panel.left + padH, top + 1f, iconSize)
-
+        private fun drawText(text: Text, top: Float) {
             canvas.save()
-            canvas.translate(textLeft, top)
-            layout.draw(canvas)
+            canvas.translate(PAD_H, top)
+            text.quote.draw(canvas)
             canvas.restore()
 
-            val sourcePaint = textPaint(size * 11f / 13f, colors.secondary)
-            val metrics = sourcePaint.fontMetrics
-            val baseline = top + layout.height + gapPx + (sourceLine - (metrics.descent - metrics.ascent)) / 2 - metrics.ascent
-            canvas.drawText(
-                TextUtils.ellipsize(source, sourcePaint, textWidth, TextUtils.TruncateAt.END).toString(),
-                textLeft,
-                baseline,
-                sourcePaint,
-            )
+            val paint = textPaint(text.sourceSize, colors.secondary)
+            val metrics = paint.fontMetrics
+            val baseline = top + text.quote.height + text.gap +
+                (text.sourceLine - (metrics.descent - metrics.ascent)) / 2 - metrics.ascent
+            val shown = TextUtils.ellipsize(text.source, paint, width - PAD_H - ICON_COLUMN, TextUtils.TruncateAt.END)
+            canvas.drawText(shown.toString(), PAD_H, baseline, paint)
+        }
+
+        private fun iconRows(icon: String) = icon.removePrefix("^").split("/").filter { it.isNotEmpty() }
+
+        /** Distance between dot centres: [preferred], or less so the icon fits [available]. */
+        private fun pitch(rows: List<String>, preferred: Float, available: Float) =
+            if (rows.isEmpty()) preferred else min(preferred, available / rows.size)
+
+        private fun drawIcon(rows: List<String>, pitch: Float, top: Float) {
+            val left = width - ICON_RIGHT - (rows.maxOfOrNull { it.length } ?: 0) * pitch
+            val paint = fill(colors.secondary)
+            rows.forEachIndexed { y, row ->
+                row.forEachIndexed { x, dot ->
+                    if (dot == '#') canvas.drawCircle(left + (x + 0.5f) * pitch, top + (y + 0.5f) * pitch, pitch * 0.44f, paint)
+                }
+            }
         }
 
         private fun quoteLayout(quote: String, size: Float, width: Float, maxLines: Int): StaticLayout {
             val paint = textPaint(size, colors.text)
             val natural = paint.fontMetrics.descent - paint.fontMetrics.ascent
             return StaticLayout.Builder.obtain(quote, 0, quote.length, paint, width.toInt())
-                .setLineSpacing(0f, (19f * size / 13f) / natural)
+                .setLineSpacing(0f, (1.375f * size) / natural)
                 .setIncludePad(false)
                 .setMaxLines(maxLines)
                 .setEllipsize(TextUtils.TruncateAt.END)
@@ -170,27 +207,13 @@ internal object QuoteCardRenderer {
             this.color = color
         }
 
-        private fun drawQuoteIcon(x: Float, y: Float, size: Float) {
-            val paint = stroke(colors.secondary, 2.5f).apply {
-                strokeCap = Paint.Cap.ROUND
-                strokeJoin = Paint.Join.ROUND
-            }
-            canvas.save()
-            canvas.translate(x, y)
-            canvas.scale(size / 24f, size / 24f)
-            // The stroke width above is in the 24-unit grid, so it scales with the icon.
-            canvas.drawPath(PathParser.createPathFromPathData(QUOTE_RIGHT), paint)
-            canvas.drawPath(PathParser.createPathFromPathData(QUOTE_LEFT), paint)
-            canvas.restore()
-        }
-
         /** Home's week dots: filled with a check when trained, ringed for today, outlined otherwise. */
         private fun dots(states: List<String>, top: Float) {
-            val margin = 4f
-            val cell = (width - 2 * (8f + margin)) / 7f
+            // First and last dots line up with the card's side padding.
+            val step = (width - 2 * PAD_H - DOT) / 6f
             val cy = top + DOT / 2
             states.take(7).forEachIndexed { index, state ->
-                val cx = 8f + margin + cell * index + cell / 2
+                val cx = PAD_H + DOT / 2 + step * index
                 val r = DOT / 2
                 when (state) {
                     "done" -> {
@@ -201,8 +224,8 @@ internal object QuoteCardRenderer {
                             strokeJoin = Paint.Join.ROUND
                         }
                         canvas.save()
-                        canvas.translate(cx - 8f, cy - 8f)
-                        canvas.scale(16f / 24f, 16f / 24f)
+                        canvas.translate(cx - 7f, cy - 7f)
+                        canvas.scale(14f / 24f, 14f / 24f)
                         canvas.drawPath(PathParser.createPathFromPathData(CHECK), check)
                         canvas.restore()
                     }
@@ -212,9 +235,9 @@ internal object QuoteCardRenderer {
                     }
                     "missed" -> {
                         canvas.drawCircle(cx, cy, r - 0.5f, fill(colors.surface))
-                        canvas.drawCircle(cx, cy, r - 0.5f, stroke(colors.border, 1f))
+                        canvas.drawCircle(cx, cy, r - 0.5f, stroke(colors.dotOutline, 1f))
                     }
-                    else -> canvas.drawCircle(cx, cy, r - 0.5f, stroke(colors.border, 1f))
+                    else -> canvas.drawCircle(cx, cy, r - 0.5f, stroke(colors.dotOutline, 1f))
                 }
             }
         }

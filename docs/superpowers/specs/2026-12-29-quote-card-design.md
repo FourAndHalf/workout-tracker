@@ -1,6 +1,6 @@
 # Quote card restyle with a daily dotted icon
 
-Status: awaiting approval. Look: `2026-12-29-quote-card-mockup.png`.
+Status: approved 2026-12-29 and implemented. Look: `2026-12-29-quote-card-mockup.png`.
 
 ## Intent
 Give the Android quote widgets and the Home tab's quote card the feel of the
