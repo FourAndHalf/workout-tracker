@@ -174,7 +174,7 @@ describe the result.
 | P4 | Home KPIs are a 2 × 2 grid, so every figure stays whole on a 390 px phone (the old strip cut *Volume* and hid *Sets* off-screen) | test *every KPI sits whole on a phone-width screen* (`test/features/home_screen_test.dart`) |
 | P5 | The live workout is one box deep: exercises inside a block are hairline-separated, steppers are borderless wells | `--screens` image `*_0c_live_workout.png` |
 | P6 | The screen renderer now blurs shadows as a device does (`flutter_test` paints them as hard slabs by default, which looked like a coloured ledge under buttons and cards) | `tool/screens/render_screens_test.dart` sets `debugDisableShadows = false` |
-| P7 | ~~Android home-screen widget restyled~~ Not done: `QuoteCardRenderer.kt` still draws the old greys and JetBrains Mono | open |
+| P7 | Quote card on Home and both Android widgets restyled: Paper & Ink colours, Geist, and one of 20 dot-matrix icons that changes daily (all 20 before any repeats) | `test/features/quote_icons_test.dart`, `test/features/quote_card_test.dart`, `test/services/home_widget_service_test.dart` |
 
 ## 6d. Milestone reward tokens (Calibrated Foundry Plates)
 *Milestone tokens feature.*

@@ -54,6 +54,9 @@ fi
 step "4/5 Tests named in docs/CHANGES.md"
 "$FLUTTER" test \
   test/features/split_session_test.dart \
+  test/features/quote_icons_test.dart \
+  test/features/quote_card_test.dart \
+  test/services/home_widget_service_test.dart \
   test/core/design_rules_test.dart \
   test/features/endurance_track_test.dart \
   test/features/distance_logging_test.dart \

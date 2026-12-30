@@ -522,11 +522,20 @@ Shared widgets live in `lib/core/widgets/`. The coral pieces are in
 An icon chip, one line of ink, a muted hint and at most one action. No
 illustrations.
 
-### Home-screen widgets (Android)
-The quote card and the quote + week widgets are drawn natively
-(`QuoteCardRenderer.kt`), in light and
-dark. As on Home, today's week dot is an `accent` ring; trained days are
-filled with the ink anchor. *Not yet restyled:* the widget still draws the earlier Pearl Ledger greys and JetBrains Mono text; bring `QuoteCardRenderer.kt` onto the Paper & Ink tokens and Geist next.
+### Quote card and home-screen widgets (Android)
+The Home quote card (`quote_card.dart`) and the quote and quote + week
+widgets (`QuoteCardRenderer.kt`) share one look, in light and dark: a flat
+`card` with the quote and author at the bottom left, a short `accent` line,
+and a dot-matrix icon in `textSecondary` at the top right. There is no title.
+The 4 × 1 widget leaves out the line.
+
+- **Icons (`quote_icons.dart`):** 20 dotted drawings on a grid of at most
+  15 × 16. A shuffled order seeded by the date shows all 20 before any
+  repeats. The bulb and lantern hang from the card's top edge.
+- **Week dots:** as on Home, today is an `accent` ring and trained days are
+  filled with the ink anchor. Other days are outlined in `barMuted`.
+- **Short widgets:** the text shrinks first, then the line goes, then the
+  quote ends in an ellipsis.
 
 ## 8. Motion
 - 200–250 ms standard easing for state changes: chips, rows, toggles, card

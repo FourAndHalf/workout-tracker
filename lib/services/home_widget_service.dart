@@ -1,6 +1,7 @@
 import 'package:home_widget/home_widget.dart';
 
 import '../features/home/home_providers.dart';
+import '../features/home/quote_icons.dart';
 
 /// How a day reads in the widget's 7-day strip.
 enum WidgetDayState { done, missed, today, upcoming }
@@ -30,6 +31,7 @@ class HomeWidgetData {
     required DateTime now,
     required Set<DateTime> trainingDays,
     required MotivationQuote Function(DateTime date) quoteFor,
+    required QuoteIcon Function(DateTime date) iconFor,
   }) {
     final values = <String, String>{};
     for (var offset = 0; offset < homeWidgetDaysAhead; offset++) {
@@ -50,8 +52,9 @@ class HomeWidgetData {
       }
       final quote = quoteFor(today);
       values['day${offset}_date'] = _isoDate(today);
-      values['day${offset}_quote'] = '“${quote.quote}”';
-      values['day${offset}_source'] = '— ${quote.source}';
+      values['day${offset}_quote'] = quote.quote;
+      values['day${offset}_source'] = quote.source;
+      values['day${offset}_icon'] = iconFor(today).encoded;
       values['day${offset}_states'] = states.map((s) => s.name).join(',');
     }
     return HomeWidgetData(values);

@@ -10,6 +10,7 @@ import 'package:fitness_tracker/features/program/program_providers.dart';
 import 'package:fitness_tracker/features/tokens/milestone_vault_screen.dart';
 import 'package:fitness_tracker/main.dart';
 import 'package:fitness_tracker/router.dart';
+import 'package:fitness_tracker/features/home/widgets/quote_card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,13 +63,13 @@ void main() {
     expect(find.text('Personal records', skipOffstage: false), findsOneWidget);
     expect(find.text('Next milestone', skipOffstage: false), findsOneWidget);
     expect(
-      find.byIcon(LucideIcons600.quote, skipOffstage: false),
+      find.byType(QuoteCard, skipOffstage: false),
       findsOneWidget,
     );
 
     // Quote card sits directly below Choose a track and above Streak KPI.
     final chooseRect = tester.getRect(find.text('Choose a track'));
-    final quoteRect = tester.getRect(find.byIcon(LucideIcons600.quote));
+    final quoteRect = tester.getRect(find.byType(QuoteCard));
     final streakRect = tester.getRect(find.text('Streak'));
     expect(quoteRect.top, greaterThan(chooseRect.bottom));
     expect(streakRect.top, greaterThan(quoteRect.bottom));
@@ -138,7 +139,7 @@ void main() {
     expect(find.text('No track selected'), findsNothing);
 
     final startRect = tester.getRect(find.text('Start workout'));
-    final quoteRect = tester.getRect(find.byIcon(LucideIcons600.quote));
+    final quoteRect = tester.getRect(find.byType(QuoteCard));
     final streakRect = tester.getRect(find.text('Streak'));
     expect(quoteRect.top, greaterThan(startRect.bottom));
     expect(streakRect.top, greaterThan(quoteRect.bottom));

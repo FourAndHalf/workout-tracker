@@ -34,6 +34,8 @@ abstract class QuoteWidgetBase(
         val day = todaysEntry(widgetData)
         val quote = widgetData.getString("day${day}_quote", "") ?: ""
         val source = widgetData.getString("day${day}_source", "") ?: ""
+        // Missing until the app has run once since updating; the card is drawn without an icon.
+        val icon = widgetData.getString("day${day}_icon", "") ?: ""
         val states = if (showWeek) {
             (widgetData.getString("day${day}_states", null) ?: "").split(",")
         } else {
@@ -47,7 +49,7 @@ abstract class QuoteWidgetBase(
             val views = RemoteViews(context.packageName, R.layout.widget_quote_week)
             views.setImageViewBitmap(
                 R.id.widget_image,
-                QuoteCardRenderer.render(context, width, height, quote, source, states),
+                QuoteCardRenderer.render(context, width, height, quote, source, icon, states),
             )
             views.setOnClickPendingIntent(
                 R.id.widget_root,
